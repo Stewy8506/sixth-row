@@ -1,4 +1,10 @@
-export const TIERS = [['S', 'The canon'], ['A', 'Essential'], ['B', 'Strong'], ['C', 'Watchable'], ['D', 'Weak'], ['F', 'Avoid']];
+// Tier, its label on the shelf, and the lowest score that earns it
+export const TIERS = [['S', "I won't shut up about these", 9], ['A', 'Love these', 8], ['B', 'Really good, honestly', 7], ['C', 'It was fine', 5.5], ['D', 'Nah', 4], ['F', 'I want those hours back', 0]];
+export const FACTORS = [['plot', 'Plot'], ['execution', 'Execution'], ['acting', 'Acting'], ['look', 'Look and sound'], ['rewatch', 'Rewatchability'], ['joy', 'Pure enjoyment']];
+export const INTRO = "This is just my opinion. It's a random tier list I made one day because I wanted to have fun, and I really enjoy watching movies.";
+/** The average of every factor that has a score, or null before the first one. */
+export const overall = scores => { const all = FACTORS.map(([k]) => scores?.[k]).filter(Boolean); return all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length * 10) / 10 : null; };
+export const earned = score => TIERS.find(t => score >= t[2])[0];
 // Placeholder list: title, year, director, tier, note. Their images are in ART, in the same order.
 export const FILMS = [
   ['Spirited Away', '2001', 'Hayao Miyazaki', 'S', "The train across the water. Nothing happens, and it's the best scene in the film."],
@@ -62,4 +68,36 @@ export const ART = [
   { id: 526896, poster: '/Av8Z2jZhEm1FLkFzMThzz9hndJF.jpg', still: '/kdUArJCSTW8bpJipOqkvCZsVEqi.jpg', tall: '/bvKe9DsSTzaRudkDW72OSikGNws.jpg', logo: '/cbm87W723NwfChCidLSQ63y6jfY.png', more: ['/egm37VwEeLwiOCxLVD3bK8Ds2D5.jpg', '/lcKbSI0XX5seJrx8s3fQnaRhsUo.jpg', '/9WXnKzrJ3jJMc4LIkuUkSB2Rpue.jpg'] },
   { id: 378236, poster: '/60bTx5z9zL1AqCjZ0gmWoRMJ6Bb.jpg', still: '/rr9CtyEzuux21upUhNQpyfQ9oeG.jpg', tall: '/rerwFcLNo6zBG6Wf0dpeJ8lPv9C.jpg', logo: '/q9bAC8iZFL2K9TkPjxI6Zm7mmXC.png', more: ['/lJtYsWHjEZLO6oDKYgJfPFbRiYT.jpg', '/onxpcEc7IgiXkQnuIK7nICObV3v.jpg', '/kTrgxhRSj2sun89bDbnGCPBiey6.jpg'] },
   { id: 536869, poster: '/aCNch5FmzT2WaUcY44925owIZXY.jpg', still: '/jIYp2YBe5Bz9DUHX8skiPcEaj7p.jpg', tall: '/9xb7xztqUy74gQpGNJiG8wzJkDS.jpg', logo: '/A0EhpP6k0UNq6afDRboF0fsoe3U.png', more: ['/wPEUWVzBqoOVqtpKHogmcHkYVo2.jpg', '/5kF4Pu8BQWrScZCcqQaqdB8GaWE.jpg', '/ulIQ80MM58GTivqvIaU3O2AC3xs.jpg'] },
+];
+// Placeholder scores out of 10, in the order of FACTORS and FILMS
+export const SCORES = [
+  [9, 10, 9, 10, 9, 10],
+  [7.5, 10, 8.5, 10, 10, 10],
+  [10, 10, 9.5, 9, 8, 9],
+  [8, 10, 10, 10, 8, 9],
+  [8, 9.5, 8, 9.5, 8, 8],
+  [8, 9, 9, 10, 8, 8.5],
+  [8, 9, 9.5, 8.5, 7.5, 8],
+  [8, 9, 8, 8.5, 8.5, 8.5],
+  [9, 8.5, 8.5, 9, 7, 8],
+  [8, 9, 9.5, 9.5, 6.5, 8],
+  [8, 8, 8, 7.5, 9, 9.5],
+  [8.5, 8.5, 7, 9, 9, 9],
+  [8, 9, 10, 8.5, 7.5, 8.5],
+  [8.5, 7.5, 8, 7, 7.5, 8],
+  [7, 8, 7.5, 9.5, 6, 7.5],
+  [7, 7.5, 6.5, 6.5, 9.5, 9.5],
+  [6.5, 8, 7.5, 9, 6.5, 7.5],
+  [6, 8, 7, 9, 8, 8.5],
+  [6.5, 7.5, 8, 8.5, 7, 7.5],
+  [5, 6, 6.5, 7, 8, 8.5],
+  [4.5, 7, 5.5, 9, 4.5, 6],
+  [5, 6.5, 6.5, 8.5, 5, 5],
+  [5, 5.5, 6.5, 6.5, 5.5, 6.5],
+  [4.5, 5.5, 5.5, 7, 5, 6],
+  [3, 3, 6, 5, 3.5, 4],
+  [3.5, 4, 5, 5.5, 3, 4],
+  [3, 3.5, 5, 4.5, 4, 4.5],
+  [2, 2.5, 3.5, 4, 1.5, 1.5],
+  [2, 1.5, 4.5, 2.5, 3, 4],
 ];

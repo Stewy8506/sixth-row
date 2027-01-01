@@ -37,6 +37,19 @@ at.title.addEventListener('input', () => {
 });
 if (at.tmdb.value) ask({ id: at.tmdb.value }).then(film => film && offer(film));
 
+// The scores choose the tier until you overrule them
+const CUTS = [['S', 9], ['A', 8], ['B', 7], ['C', 5.5], ['D', 4], ['F', 0]], adds = document.querySelector('#adds'), sliders = [...form.querySelectorAll('.rate input')];
+const reckon = () => { const all = sliders.map(s => +s.value).filter(Boolean), score = all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length * 10) / 10 : null; return { score, tier: score === null ? null : CUTS.find(c => score >= c[1])[0] }; };
+let follow = !at.id.value || [null, at.tier.value].includes(reckon().tier);
+const tally = () => {
+  const { score, tier } = reckon(); if (follow && tier) at.tier.value = tier;
+  for (const s of sliders) { s.nextElementSibling.textContent = +s.value || 'Not rated'; s.style.setProperty('--v', s.value * 10 + '%'); }
+  adds.textContent = score === null ? 'Slide to rate. The average picks the tier.' : at.tier.value === tier ? `${score} overall, so ${tier} tier.` : `${score} overall. The scores say ${tier}, you say ${at.tier.value}.`;
+};
+for (const s of sliders) s.addEventListener('input', tally);
+form.querySelector('.pick').addEventListener('change', () => { follow = at.tier.value === reckon().tier; tally(); });
+tally();
+
 document.addEventListener('change', e => { if (e.target.matches('.rows select')) e.target.form.submit(); });
 
 let held = null;

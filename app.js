@@ -1,10 +1,18 @@
 // Every page and every form, as one function from Request to Response.
 import { cookie, expired, isOwner, matches } from './auth.js';
-import { TIERS } from './seed.js';
+import { FACTORS, TIERS, earned, overall } from './seed.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const FONT = 'https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..800&display=swap';
+const FONT = 'https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400..800&family=Gasoek+One&display=swap';
 const label = f => esc(f.title + (f.year ? `, ${f.year}` : ''));
+
+const marks = f => FACTORS.filter(([k]) => f.scores[k]);
+/** Why it sits where it does, when the scores and the owner disagree. */
+const verdict = f => { const s = overall(f.scores); return s === null || earned(s) === f.tier ? '' : `The scores say ${earned(s)}. I say ${f.tier}.`; };
+const scoreList = f => marks(f).map(([k, l]) => `<li style="--v:${f.scores[k]}"><i></i><b>${f.scores[k]}</b><span>${breakable(l)}</span></li>`).join('');
+
+// Lets a long label break on a narrow screen
+const breakable = l => l.replace('Rewatchability', 'Rewatch&shy;ability');
 
 // Images come straight from TMDB's image servers, sized for the screen
 const IMG = 'https://image.tmdb.org/t/p/';
@@ -43,24 +51,31 @@ const credits = site => `<footer><p>${esc(site.name)}${site.updated ? `, updated
 
 function home(site, films, owner) {
   const by = k => films.filter(f => f.tier === k);
-  const data = f => Object.entries({ title: f.title, by: f.director, year: f.year, note: f.note, poster: f.art.poster, back: f.art.tall }).filter(([, v]) => v).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
+  const data = f => Object.entries({ title: f.title, by: f.director, year: f.year, note: f.note, poster: f.art.poster, score: overall(f.scores), scores: marks(f).length && JSON.stringify(f.scores), verdict: verdict(f) }).filter(([, v]) => v).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
   return page({
-    title: site.name, about: `${films.length} ${films.length === 1 ? 'film' : 'films'}, ranked from S to F.`, image: films[0]?.art.still, script: 'site', cls: 'home', body: `${bar(site, owner, films)}
-<main id="run"><h1 class="sr">${esc(site.name)}, a film tier list</h1><canvas id="wall" aria-hidden="true"></canvas>
-<div class="list">${site.tiers.map(([k, l]) => `<section class="row" id="${k}" data-name="${esc(l)}"><h2><b>${k}</b><span class="sr">${esc(l)}</span></h2>
-<ul>${by(k).map(f => `<li><a href="/film/${f.slug}"${data(f)}>${f.art.poster ? `<img src="${IMG}w342${f.art.poster}" alt="${label(f)}" loading="lazy">` : `<span>${esc(f.title)}</span>`}</a></li>`).join('')}</ul></section>`).join('')}</div>
-<p id="tip" aria-hidden="true" hidden></p>
-<section id="film" aria-label="Film" tabindex="-1" hidden><p class="tier-of"><b class="in"></b><span class="as"></span></p><h2></h2><p class="by"></p><p class="say"></p>
-<div><a class="open">See stills</a><button type="button" class="prev" aria-label="Previous film">Previous</button><button type="button" class="next-film" aria-label="Next film">Next</button><button type="button" class="shut">Put back</button></div></section>
-<script type="module" src="/wall.js"></script></main>${credits(site)}` });
+    title: site.name, about: `${site.head} ${films.length} ${films.length === 1 ? 'film' : 'films'}, ranked from S to F.`, image: films[0]?.art.still, script: 'site', cls: 'home', body: `${bar(site, owner, films)}
+<main id="run"><canvas id="wall" aria-hidden="true"></canvas>
+<h1>${esc(site.head)}</h1><p class="intro">${esc(site.intro)}${site.by ? ` <b>${esc(site.by)}</b>` : ''}</p>
+<div class="list">${site.tiers.map(([k, l]) => `<section class="row t-${k}" id="${k}" data-name="${esc(l)}" data-cut="${TIERS.find(t => t[0] === k)[2]}"><h2><b>${k}</b><span>${esc(l)}</span></h2>
+<ul>${by(k).map(f => `<li><a href="/film/${f.slug}"${data(f)}>${f.art.poster ? `<img src="${IMG}w342${f.art.poster}" alt="${label(f)}" loading="lazy" crossorigin="anonymous">` : `<span>${esc(f.title)}</span>`}${overall(f.scores) === null ? '' : `<em>${overall(f.scores)}</em>`}</a></li>`).join('')}</ul></section>`).join('')}</div>
+<div class="names" aria-hidden="true">${site.tiers.map(([, l]) => `<p>${esc(l)}</p>`).join('')}</div>
+<div class="cap" aria-hidden="true"><p></p><a href="#S" tabindex="-1"></a></div>
+<div class="sort" role="group" aria-label="Rank by"${films.some(f => marks(f).length) ? '' : ' hidden'}><span>Rank by</span>${[['', 'Overall'], ...FACTORS].map(([k, l]) => `<button type="button" data-by="${k}" aria-pressed="${!k}">${l}</button>`).join('')}</div>
+<section id="film" aria-label="Film" tabindex="-1" hidden><p class="as"></p><div class="what"><h2></h2><p class="by"></p><p class="say"></p></div>
+<div class="why"><p class="sum"></p><ul class="bars">${FACTORS.map(([k, l]) => `<li data-k="${k}"><i></i><b></b><span>${breakable(l)}</span></li>`).join('')}</ul></div>
+<div class="do"><button type="button" class="shut">Put it back</button><a class="open">See stills</a><button type="button" class="prev" aria-label="Previous film">Previous</button><button type="button" class="on" aria-label="Next film">Next</button></div></section>
+<script type="module" src="/wall.js"></script></main>
+<section class="out"><p>Disagree?<br>Make your own.</p></section>${credits(site)}` });
 }
 
 function filmPage(site, films, film, owner) {
   const next = films[films.findIndex(f => f.id === film.id) + 1], tier = site.tiers.find(t => t[0] === film.tier);
   return page({
     title: `${film.title}, ${site.name}`, about: film.note || `Ranked ${film.tier}, ${tier[1]}.`, image: film.art.still, script: 'site', cls: 'film over',
-    body: `${bar(site, owner, films)}<main><h1 class="sr">${esc(film.title)}</h1><section class="shot hero">${screen(film, 'fetchpriority="high"')}${logo(film)}</section>
-<section class="about"><p><a href="/#${film.tier}"><b>${film.tier}</b> ${esc(tier[1])}</a></p>${film.note ? `<p class="note">${esc(film.note)}</p>` : '<span></span>'}<p>${esc(film.director)}${film.director && film.year ? '<br>' : ''}${esc(film.year)}</p></section>
+    body: `${bar(site, owner, films)}<main><section class="shot hero">${screen(film, 'fetchpriority="high"')}${logo(film)}</section>
+<section class="case t-${film.tier}"><a class="big" href="/#${film.tier}" aria-label="${film.tier} tier">${film.tier}</a>
+<div class="what"><h1>${esc(film.title)}</h1><p class="by">${esc([film.director, film.year].filter(Boolean).join(', '))}</p>${film.note ? `<p class="say">${esc(film.note)}</p>` : ''}</div>
+<div class="why"><p class="sum">${marks(film).length ? `<b>${overall(film.scores)}</b> <span>${verdict(film) || esc(tier[1])}</span>` : `<span>${esc(tier[1])}</span>`}</p><ul class="bars">${scoreList(film)}</ul></div></section>
 ${film.art.more?.length ? `<section class="more" aria-label="Stills">${film.art.more.map(p => `<span class="pic">${still(p, '100vw')}</span>`).join('')}</section>` : ''}
 ${next ? `<a class="shot next" href="/film/${next.slug}" aria-label="Next, ${label(next)}">${screen(next, 'loading="lazy"')}${logo(next)}</a>` : ''}</main>${credits(site)}` });
 }
@@ -74,21 +89,26 @@ const choice = (kind, p, on) => `<label><input type="radio" name="${kind}" value
 
 function edit(site, films, film, q) {
   const f = film ?? { tier: TIERS.some(t => t[0] === q.get('tier')) ? q.get('tier') : 'A', art: {} };
+  const todo = films.filter(x => !marks(x).length), after = todo.find(x => x.id !== film?.id);
   const undo = (to, id) => `<form method="post" action="${to}"><input type="hidden" name="id" value="${id}"><button>Undo</button></form>`;
-  const said = { saved: 'Saved.', removed: `Removed.${undo('/edit/restore', +q.get('id'))}`, cleared: `Samples cleared.${undo('/edit/unclear', 0)}`, settings: 'Names saved.', title: 'Add a title first.', year: 'Use a four-digit year, such as 1999.' }[q.get('m')];
+  const said = { saved: `Saved.${todo.length ? `<a href="/edit?film=${todo[0].id}">Rate ${esc(todo[0].title)} next</a>` : ''}`, removed: `Removed.${undo('/edit/restore', +q.get('id'))}`, cleared: `Samples cleared.${undo('/edit/unclear', 0)}`, settings: 'Wording saved.', title: 'Add a title first.', year: 'Use a four-digit year, such as 1999.' }[q.get('m')];
   return page({ title: `Edit, ${site.name}`, script: 'edit', cls: 'plain edit', body: `<header class="bar"><span></span><a href="/" class="name">${esc(site.name)}</a><div><a href="/">View site</a><form method="post" action="/logout"><button>Sign out</button></form></div></header>
 <main><div class="desk"><form id="film" method="post" action="/edit/film"><h1>${film ? 'Edit film' : 'Add a film'}</h1>${said ? `<div class="said" role="status">${said}</div>` : ''}
 <input type="hidden" name="id" value="${film?.id ?? ''}"><input type="hidden" name="tmdb" value="${esc(f.art.id)}"><input type="hidden" name="more" value="${esc(f.art.more?.join())}">
 <div><label>Title<input name="title" maxlength="90" required autocomplete="off" value="${esc(f.title)}"></label><div id="found" aria-live="polite"></div></div>
 <div class="two"><label>Director<input name="director" maxlength="80" value="${esc(f.director)}"></label><label>Year<input name="year" inputmode="numeric" maxlength="4" pattern="(18|19|20)[0-9]{2}" title="A four-digit year" value="${esc(f.year)}"></label></div>
+<fieldset class="rate"><legend>Your scores</legend>${FACTORS.map(([k, l]) => `<label><span>${l}</span><input type="range" name="score:${k}" min="0" max="10" step="0.5" value="${f.scores?.[k] ?? 0}"><output>${f.scores?.[k] ?? 'Not rated'}</output></label>`).join('')}<p id="adds" aria-live="polite"></p></fieldset>
 <fieldset><legend>Tier</legend><div class="pick">${TIERS.map(([k]) => `<label><input type="radio" name="tier" value="${k}"${k === f.tier ? ' checked' : ''}><span>${k}</span></label>`).join('')}</div></fieldset>
-<label>Your note<textarea name="note" rows="3" maxlength="1200">${esc(f.note)}</textarea></label>
+<label>Why it's there<textarea name="note" rows="3" maxlength="1200">${esc(f.note)}</textarea></label>
 ${KINDS.map(([k, l]) => `<fieldset class="art" data-kind="${k}"${f.art[k] ? '' : ' hidden'}><legend>${l}</legend><div>${f.art[k] ? choice(k, f.art[k], true) : ''}</div></fieldset>`).join('')}
 <div class="acts"><button class="solid">${film ? 'Save film' : 'Add film'}</button>${film ? '<a href="/edit">Cancel</a>' : ''}</div></form>
-<details><summary>Site and tier names</summary><form method="post" action="/edit/settings"><label>Site name<input name="name" maxlength="40" required value="${esc(site.name)}"></label>
-${site.tiers.map(([k, l]) => `<label>${k}<input name="tier:${k}" maxlength="40" value="${esc(l)}"></label>`).join('')}<button class="solid">Save names</button></form></details></div>
-<div class="rows"><div class="acts"><h2>${films.length} ranked</h2>${films.some(x => x.sample) ? '<form method="post" action="/edit/clear"><button>Clear samples</button></form>' : ''}</div>
-${site.tiers.map(([k, l]) => `<section data-tier="${k}"><h3>${k}<span>${esc(l)}</span></h3><ul>${films.filter(x => x.tier === k).map(x => `<li id="f${x.id}" data-id="${x.id}" draggable="true">${x.art.still ? `<img src="${IMG}w300${x.art.still}" alt="" loading="lazy" draggable="false">` : '<i></i>'}<a href="/edit?film=${x.id}">${esc(x.title)}</a>
+<details><summary>Your opening words, name and tier labels</summary><form method="post" action="/edit/settings"><label>Site name<input name="name" maxlength="40" required value="${esc(site.name)}"></label>
+<label>Your name, to sign the note<input name="by" maxlength="40" value="${esc(site.by)}"></label>
+<label>The big opening words<input name="head" maxlength="60" required value="${esc(site.head)}"></label>
+<label>The note under them<textarea name="intro" rows="4" maxlength="240">${esc(site.intro)}</textarea></label>
+${site.tiers.map(([k, l]) => `<label>${k}<input name="tier:${k}" maxlength="40" value="${esc(l)}"></label>`).join('')}<button class="solid">Save wording</button></form></details></div>
+<div class="rows"><div class="acts"><h2>${films.length} ranked</h2>${after ? `<a href="/edit?film=${after.id}">${todo.length} not rated yet. Rate the next one</a>` : ''}${films.some(x => x.sample) ? '<form method="post" action="/edit/clear"><button>Clear samples</button></form>' : ''}</div>
+${site.tiers.map(([k, l]) => `<section data-tier="${k}"><h3>${k}<span>${esc(l)}</span></h3><ul>${films.filter(x => x.tier === k).map(x => `<li id="f${x.id}" data-id="${x.id}" draggable="true">${x.art.still ? `<img src="${IMG}w300${x.art.still}" alt="" loading="lazy" draggable="false">` : '<i></i>'}<a href="/edit?film=${x.id}">${esc(x.title)} <b>${overall(x.scores) ?? ''}</b></a>
 <form method="post" action="/edit/row"><input type="hidden" name="id" value="${x.id}"><button name="do" value="up" aria-label="Rank ${esc(x.title)} higher">Up</button><button name="do" value="down" aria-label="Rank ${esc(x.title)} lower">Down</button>
 <select name="tier" aria-label="Tier for ${esc(x.title)}">${TIERS.map(t => `<option${t[0] === x.tier ? ' selected' : ''}>${t[0]}</option>`).join('')}</select><button name="do" value="remove" aria-label="Remove ${esc(x.title)}">Remove</button></form></li>`).join('')}</ul></section>`).join('')}</div></main>` });
 }
@@ -157,11 +177,12 @@ async function post(path, req, env, owner, url) {
     const file = p => /^\/\w+\.(jpg|png|svg)$/.test(p) ? p : undefined;
     const art = { id: +v('tmdb') || undefined, poster: file(v('poster')), still: file(v('still')), tall: file(v('tall')), logo: file(v('logo')) };
     art.more = v('more').split(',').filter(p => file(p) && p !== art.still).slice(0, 3);
-    await store.save({ id: film?.id, title: v('title').slice(0, 90), year: v('year'), director: v('director').slice(0, 80), note: v('note').slice(0, 1200), tier, art });
+    const scores = Object.fromEntries(FACTORS.map(([k]) => [k, Math.round(Math.min(10, +v('score:' + k)) * 2) / 2]).filter(([, n]) => n > 0));
+    await store.save({ scores, id: film?.id, title: v('title').slice(0, 90), year: v('year'), director: v('director').slice(0, 80), note: v('note').slice(0, 1200), tier, art });
     return go('/edit?m=saved');
   }
   if (path === '/edit/settings') {
-    if (v('name')) await store.settings(v('name').slice(0, 40), TIERS.map(([k]) => [k, v('tier:' + k).slice(0, 40)]));
+    if (v('name')) await store.settings({ name: v('name').slice(0, 40), by: v('by').slice(0, 40), head: v('head').slice(0, 60) || 'Just my opinion.', intro: v('intro').slice(0, 240) }, TIERS.map(([k]) => [k, v('tier:' + k).slice(0, 40)]));
     return go('/edit?m=settings');
   }
   if (path === '/edit/clear') { await store.samples(true); return go('/edit?m=cleared'); }

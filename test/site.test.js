@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { handle } from '../app.js';
 import { open } from '../store.js';
-import { ART, FILMS } from '../seed.js';
+import { ART, FILMS, earned, overall } from '../seed.js';
 
 const signIn = { allowed: true };
 const fresh = async () => {
@@ -69,8 +69,20 @@ test('add, move, remove, undo and clear', async () => {
 });
 
 test('the page ranks every film without the 3D wall', async () => {
-  const page = await (await (await fresh()).call('/')).text(), rows = page.split('<section class="row"').slice(1);
+  const page = await (await (await fresh()).call('/')).text(), rows = page.split('<section class="row').slice(1);
   assert.deepEqual(rows.map(r => r.match(/id="(.)"/)[1] + (r.match(/<li>/g) ?? []).length), ['S4', 'A9', 'B7', 'C4', 'D3', 'F2']);
+});
+
+test('scores pick a tier, and the owner can overrule them', async () => {
+  assert.equal(overall({}), null); assert.equal(overall({ plot: 9, joy: 8.5 }), 8.8);
+  assert.deepEqual([10, 9, 8.9, 7, 5.5, 4, 3.9].map(earned), ['S', 'S', 'A', 'B', 'C', 'D', 'F']);
+  const { store, call } = await fresh(), cookie = (await call('/login', { password: 'test-only' })).headers.get('set-cookie').split(';')[0];
+  await call('/edit/film', { title: 'Ran', tier: 'S', 'score:plot': '7', 'score:joy': '99', 'score:acting': '0', 'score:look': 'x' }, cookie);
+  const ran = (await store.list()).find(f => f.title === 'Ran');
+  assert.deepEqual(ran.scores, { plot: 7, joy: 10 });
+  assert.match(await (await call('/film/ran')).text(), /The scores say A. I say S\./);
+  await call('/edit/settings', { name: 'Mine', head: 'Fight me.', by: '<i>Me</i>', intro: 'Hello' }, cookie);
+  const page = await (await call('/')).text(); assert.ok(page.includes('Hello') && page.includes('Fight me.') && !page.includes('<i>Me'));
 });
 
 test('only the owner can search TMDB', async () => {

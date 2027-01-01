@@ -1,19 +1,19 @@
 // All reads and writes. `db` needs only async all(sql, ...args) and run(sql, ...args),
 // so the same queries work on local SQLite and on Cloudflare D1.
-import { ART, FILMS, TIERS } from './seed.js';
+import { ART, FACTORS, FILMS, INTRO, SCORES, TIERS } from './seed.js';
 
 const slugify = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'film';
 const ORDER = `instr('${TIERS.map(t => t[0]).join('')}', tier), pos, id`;
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS films (id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL,
-  year TEXT, director TEXT, tier TEXT NOT NULL, pos INTEGER NOT NULL, note TEXT, art TEXT,
+  year TEXT, director TEXT, tier TEXT NOT NULL, pos INTEGER NOT NULL, note TEXT, art TEXT, scores TEXT,
   sample INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0)`,
   'CREATE TABLE IF NOT EXISTS site (key TEXT PRIMARY KEY, value TEXT)',
 ];
 
 export function open(db) {
-  const read = f => ({ ...f, art: JSON.parse(f.art || '{}') });
+  const read = f => ({ ...f, art: JSON.parse(f.art || '{}'), scores: JSON.parse(f.scores || '{}') });
   const list = async () => (await db.all(`SELECT * FROM films WHERE gone = 0 ORDER BY ${ORDER}`)).map(read);
   const get = async id => (await db.all('SELECT * FROM films WHERE id = ?', id)).map(read)[0];
   const touch = () => set('updated', new Date().toISOString());
@@ -45,15 +45,15 @@ export function open(db) {
       await set('name', 'Sixth Row');
       for (const [k, label] of TIERS) await set('tier:' + k, label);
       for (const [i, [title, year, director, tier, note]] of FILMS.entries())
-        await db.run('INSERT INTO films (slug, title, year, director, tier, pos, note, art, sample) VALUES (?,?,?,?,?,?,?,?,1)',
-          slugify(title), title, year, director, tier, i, note, JSON.stringify(ART[i]));
+        await db.run('INSERT INTO films (slug, title, year, director, tier, pos, note, art, scores, sample) VALUES (?,?,?,?,?,?,?,?,?,1)',
+          slugify(title), title, year, director, tier, i, note, JSON.stringify(ART[i]), JSON.stringify(Object.fromEntries(FACTORS.map(([k], n) => [k, SCORES[i][n]]))));
     },
     async site() {
       const v = Object.fromEntries((await db.all('SELECT key, value FROM site')).map(r => [r.key, r.value]));
-      return { name: v.name, updated: v.updated, tiers: TIERS.map(([k]) => [k, v['tier:' + k] ?? '']) };
+      return { name: v.name, by: v.by ?? '', head: v.head ?? 'Just my opinion.', intro: v.intro ?? INTRO, updated: v.updated, tiers: TIERS.map(([k]) => [k, v['tier:' + k] ?? '']) };
     },
-    async settings(name, labels) {
-      await set('name', name);
+    async settings(words, labels) {
+      for (const k of ['name', 'by', 'head', 'intro']) await set(k, words[k]);
       for (const [k, v] of labels) await set('tier:' + k, v);
       await touch();
     },
@@ -61,11 +61,11 @@ export function open(db) {
       const slug = await freeSlug(f.title, f.year, f.id);
       if (f.id) {
         const old = await get(f.id);
-        await db.run('UPDATE films SET slug=?, title=?, year=?, director=?, note=?, art=?, sample=0 WHERE id=?', slug, f.title, f.year, f.director, f.note, JSON.stringify(f.art), f.id);
+        await db.run('UPDATE films SET slug=?, title=?, year=?, director=?, note=?, art=?, scores=?, sample=0 WHERE id=?', slug, f.title, f.year, f.director, f.note, JSON.stringify(f.art), JSON.stringify(f.scores), f.id);
         if (old.tier !== f.tier) await place(f.id, f.tier); else await touch();
         return f.id;
       }
-      await db.run('INSERT INTO films (slug, title, year, director, tier, pos, note, art) VALUES (?,?,?,?,?,1e9,?,?)', slug, f.title, f.year, f.director, f.tier, f.note, JSON.stringify(f.art));
+      await db.run('INSERT INTO films (slug, title, year, director, tier, pos, note, art, scores) VALUES (?,?,?,?,?,1e9,?,?,?)', slug, f.title, f.year, f.director, f.tier, f.note, JSON.stringify(f.art), JSON.stringify(f.scores));
       const { id } = (await db.all('SELECT id FROM films WHERE slug = ?', slug))[0];
       await place(id, f.tier);
       return id;

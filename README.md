@@ -1,8 +1,10 @@
 # Sixth Row
 
-A public film tier list you can walk up to. Six glowing tier blocks, a lit shelf for each, and every film a case you can pull out and turn over.
+A public film tier list where how a film is displayed shows how its owner feels about it. S films orbit a giant letter, C films stand in a queue, and F films get dropped on the floor. The color drains out of the page as the films get worse.
 
-No framework, no 3D library and no dependencies. Pages are plain HTML from one small server, and the wall is about 10 KB of hand-written WebGL drawn from that HTML. Without WebGL, or with reduced motion on, you get the same list as a flat grid.
+Every film is scored out of 10 on plot, execution, acting, look and sound, rewatchability and pure enjoyment. The average suggests a tier, the owner can overrule it, and visitors can re-rank the whole list by any one factor.
+
+No framework, no 3D library and no dependencies. Pages are plain HTML from one small server, and the moving scene is about 11 KB of hand-written WebGL drawn from that HTML. Without WebGL, or with reduced motion on, you get the same list as a flat page.
 
 ## Run it
 
@@ -42,7 +44,7 @@ After that, the live list and the local one are separate.
 | `server.js` | Runs it locally |
 | `worker.js`, `wrangler.jsonc` | Run it on Cloudflare |
 | `dump.js` | Prints the local list as SQL for a new live database |
-| `public/wall.js` | The 3D wall |
+| `public/wall.js` | The moving 3D scene |
 | `public/` | The styles, and the small scripts for the site and the editor |
 
 The list lives in `films.db`. That file and `.env` are not in the repository. The films and notes that ship here are samples.
