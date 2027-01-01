@@ -1,16 +1,5 @@
-// Color pairs: [ground, lettering]. Every pair keeps at least 4.5:1 contrast.
-export const PAIRS = [
-  ['#1f4fd8', '#ffe9a8'], ['#ff6a00', '#200600'], ['#0f3d2e', '#d6f0a0'], ['#b3001b', '#ffc2d1'],
-  ['#c9d6c3', '#0f2a1c'], ['#f3a6c0', '#6b0f2a'], ['#0b2a6b', '#9fd0ff'], ['#d01616', '#ffffff'],
-  ['#8b98a3', '#0d1418'], ['#0e5c4a', '#ffc4a3'], ['#bd0c28', '#ffd84a'], ['#00331a', '#4fe07a'],
-  ['#f2b600', '#1a0f00'], ['#4a1d0f', '#f2c79b'], ['#d99a4e', '#3a1703'], ['#ffd400', '#000000'],
-  ['#4b2aa8', '#ffd24a'], ['#0d2740', '#ff8a3d'], ['#d60f74', '#ffffff'], ['#55633f', '#f5f2d8'],
-  ['#00618f', '#b9fff2'], ['#d4d4d4', '#a8001e'], ['#00a6a6', '#1a0033'], ['#2f4a1c', '#ffd04a'],
-  ['#5b1fa6', '#b4ff5a'], ['#c2a36b', '#2b1600'], ['#3a0d12', '#d9d0c4'], ['#ffd91a', '#5a2e00'],
-  ['#6d4525', '#ffe2bd'],
-];
 export const TIERS = [['S', 'The canon'], ['A', 'Essential'], ['B', 'Strong'], ['C', 'Watchable'], ['D', 'Weak'], ['F', 'Avoid']];
-// Placeholder list: title, year, director, tier, note. Pairs are assigned in order.
+// Placeholder list: title, year, director, tier, note. Their images are in ART, in the same order.
 export const FILMS = [
   ['Spirited Away', '2001', 'Hayao Miyazaki', 'S', "The train across the water. Nothing happens, and it's the best scene in the film."],
   ['Mad Max: Fury Road', '2015', 'George Miller', 'S', 'One long chase, there and back, and you always know where everyone is.'],
@@ -41,4 +30,36 @@ export const FILMS = [
   ['Morbius', '2022', 'Daniel Espinosa', 'D', ''],
   ['The Emoji Movie', '2017', 'Tony Leondis', 'F', ''],
   ['Cats', '2019', 'Tom Hooper', 'F', 'The scale of everything is wrong.'],
+];
+// TMDB film ID and image paths: cover, wide still, tall still for phones, title lettering, and three more stills
+export const ART = [
+  { id: 129, poster: '/jUo8cNmU400WtZiJss45HNXlQ2e.jpg', still: '/m4TUa2ciEWSlk37rOsjiSIvZDXE.jpg', tall: '/b1h8uxUY46g8G1k6FmliMZW1ZK0.jpg', logo: '/iXlYeSfA0ZZhqFoSsA8uSX4iaDW.png', more: ['/s8qnMBMvqvz7FxtOxbztoA8IDif.jpg', '/ukfI9QkU1aIhOhKXYWE9n3z1mFR.jpg', '/sauN5JV1mBgOgE8RwKcewd2GOPN.jpg'] },
+  { id: 76341, poster: '/ulcAi4dKpAjHwYGS08vNyx9H6I9.jpg', still: '/r4qvNC8l7DZdyXvvEdvDObVUhGl.jpg', tall: '/eumAJGlEC2TwEZ63lTRcLMkDKI1.jpg', logo: '/uiXCDDtRTsB18nIes9IEyZglP3m.png', more: ['/1MCpjIGbXOZEB7LeOun1Zq8Z5p0.jpg', '/kPEM4EA4boAWdXIZ3B3SZD2hn6g.jpg', '/3wH79ejsQwghWDL9b5VBhOPfAmp.jpg'] },
+  { id: 496243, poster: '/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg', still: '/8eihUxjQsJ7WvGySkVMC0EwbPAD.jpg', tall: '/n3JchZ6RddWMykwQevfKx4g7cfQ.jpg', logo: '/eEGZWCv0OYbMLCaNsDl1cgrvnWR.png', more: ['/2MBBuXBE26AjRRTmj8poSFHLhhS.jpg', '/jLgFsA0EpJMlz7Pw8o91kby618b.jpg', '/hiKmpZMGZsrkA3cdce8a7Dpos1j.jpg'] },
+  { id: 843, poster: '/iYypPT4bhqXfq1b6EnmxvRt6b2Y.jpg', still: '/4JevqhhdW38aOUjCvSUDx568Ty2.jpg', tall: '/8ziW8FLN8YcmH8U66CNZCLEUyzp.jpg', logo: '/cCvQy6PYzc2xGU0vAmLoM27Vkcl.png', more: ['/xmNC34xoTNckaOOyWH9NNriLKSV.jpg', '/i47cBY5dHLhyGxh9TzFLL6unxw5.jpg', '/ek3uOFtrCYry0UzFaCTc9TB6QpG.jpg'] },
+  { id: 348, poster: '/vfrQk5IPloGg1v9Rzbh2Eg3VGyM.jpg', still: '/AmR3JG1VQVxU8TfAvljUhfSFUOx.jpg', tall: '/231CjdQbmGxyNzkaSNzP7itNWm2.jpg', logo: '/riI33EA1vYQ1szTtMe0NR7TwV1p.png', more: ['/pUs4xw6HtVBzTIfT41n1u8MOJJE.jpg', '/zo1X8fCK0E6EQIH5mzkLqNwgXHz.jpg', '/8ZPNCAS7Yp4dFUArwfbQCWoRHA9.jpg'] },
+  { id: 120467, poster: '/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg', still: '/xHDynIimfsgj0ZOs0j5ma8v1vmM.jpg', tall: '/nflLQX0v2QkqVxK4swaonKXCRzK.jpg', logo: '/fk3Xb2OqvK9GbEspk4wyrZlmQmK.png', more: ['/A3xBP4UXyAf3b7uKNjVz7WKqZxO.jpg', '/on8gz9RKl24iLsWpoVx1XQmxJwm.jpg', '/krNjxSwpMyQ4618t7qC7AwaeGGe.jpg'] },
+  { id: 949, poster: '/umSVjVdbVwtx5ryCA2QXL44Durm.jpg', still: '/pUpT5mFiNYRPd49eI3B8tbL99os.jpg', tall: '/30RsaBsM26h3hkUoLuXfnHiDTKm.jpg', logo: '/wfd1ahFR6bbTE1M91h3o2gUsiYL.png', more: ['/6N1uy1r66mXHefU3gG9ePZgijCW.jpg', '/45DqE4uDzuznkI9o5cW8EZEnm82.jpg', '/gp6hL2JPCVNcspRo6n36sOuLMK6.jpg'] },
+  { id: 578, poster: '/lxM6kqilAdpdhqUl2biYp5frUxE.jpg', still: '/i81949wTuXe4fsUSV9Yu0D9ezJ8.jpg', tall: '/2fXfW5Q6BXnn9V1PTd9Us5WVcQ8.jpg', logo: '/nik828RfbRgK44gYYyo1MmLT2qh.png', more: ['/kJMLPj5enrZti8udTVeULlM70mz.jpg', '/bW6GHF3Yg9fSsJGlRVHXlGY8vaM.jpg', '/xGRVPFSP04aIdk2BAoeN6RklvNQ.jpg'] },
+  { id: 329865, poster: '/pEzNVQfdzYDzVK0XqxERIw2x2se.jpg', still: '/zZvtCLbLC5xsD1p6t5mKJNfRnz2.jpg', tall: '/mXx9SsBvHYprMYLiVcOPrcBlA8x.jpg', logo: '/nJXvcWbyBB9d3jwqgVYfEcgxdN6.png', more: ['/8MUZz7oPXQftFTslZpRP3CVMOoq.jpg', '/lmXU7uVnAT8H48RbURiIeI1oAwA.jpg', '/cBGPDk1tmxY3ZvImq66qJF2eKeQ.jpg'] },
+  { id: 531428, poster: '/2LquGwEhbg3soxSCs9VNyh5VJd9.jpg', still: '/1Mo6GpnkhnFTkPrUdlwqKbutBGv.jpg', tall: '/3S4pmlk1d88KqTyqR6Wc7ovHOWe.jpg', logo: '/kUihTGOvwehtZParyC1VEd8BZcg.png', more: ['/foFq1RZWQIgFuCQ0nyYccywjFyX.jpg', '/nDOu88449Wwo89nN4AAncqJUiwR.jpg', '/unuHl404IDqMocrE3PPqqgC8XN3.jpg'] },
+  { id: 346648, poster: '/1OJ9vkD5xPt3skC6KguyXAgagRZ.jpg', still: '/AmoYMCH3rz7r4b7QMZfcOprV7Uh.jpg', tall: '/dC2Xcvq1a1maAeJ4iisB4tUo1ZY.jpg', logo: '/zH0U0qCB8fOq3UEvbOJKgI3sFGK.png', more: ['/9DEpAWQt8ISOxEJQjlvHMRDsebK.jpg', '/5opgaWuKxFBjPXy6h48W7IZH07r.jpg', '/x2gHNsCL3tQXRwJFuaGZ7xLMQcO.jpg'] },
+  { id: 603, poster: '/dXNAPwY7VrqMAo51EKhhCJfaGb5.jpg', still: '/zaPzgyxua4ieJUKYR1WSX6f5VMQ.jpg', tall: '/cz2tKU9d9thHwgu2NvT4eDrf0vD.jpg', logo: '/qcJrhyBonM2WvkPFc3aMxxUbdtT.png', more: ['/bFrAd2tAgmuS81EOSrNobqZ0eks.jpg', '/5L0RxqIZQivZPxAcM9Yssd9lKqn.jpg', '/oCkOhekO65sH5o3UnnWPStYHEnv.jpg'] },
+  { id: 244786, poster: '/7fn624j5lj3xTme2SgiLCeuedmO.jpg', still: '/hFCPCPF2F9KY6CkCqDBzjHpG2J8.jpg', tall: '/bF2pHDRKA1qfI8JvSPuFBCOrqhI.jpg', logo: '/xYqT986HehychAU8OcLxAx8VbeC.png', more: ['/fRGxZuo7jJUWQsVg9PREb98Aclp.jpg', '/xWgflM3YbtqrZQ6EqBFg0IRD5Tt.jpg', '/udabG9Rbxfkze8yWhO6so7k0MGE.jpg'] },
+  { id: 546554, poster: '/pThyQovXQrw2m0s9x82twj48Jq4.jpg', still: '/yCK0OGLDlMv3NRocxX10K2M7sjp.jpg', tall: '/qCNARQCArkt459qkeY0MSf5D5AF.jpg', logo: '/aYKRKkxwkHTP3sGHp8E5tnNHhvy.png', more: ['/91Myhl1LH33auHxmyb4lfOsWkLx.jpg', '/9x9utXc396rt9zKW3sjvLhAM4Ja.jpg', '/hpRnDpWkpqnsnNG0OhBBPr8bEkS.jpg'] },
+  { id: 438631, poster: '/v1tRXZ4JtD2Iv6fjkPvT4GiwslV.jpg', still: '/fAccm71iLrz8MTZ5ite2hgWV7I4.jpg', tall: '/ssqqpyA7irdLMNk7WNp0tLz2DH1.jpg', logo: '/2gk0HwLIAyQcwyUBI7oddJYOxpN.png', more: ['/zRKQW58MBEY078AxkHxEJzUskCl.jpg', '/xS0g3s4blsiPmtpjjb7chFjI1ip.jpg', '/jKhsC3yguywiKF1XA6OlslFhlwT.jpg'] },
+  { id: 1637, poster: '/82PkCE4R95KhHICUDF7G4Ly2z3l.jpg', still: '/mn9iXdPlhTYgYzO7dqJgyz3sKMY.jpg', tall: '/cEkbYBDe0oJlijg8v2nWCwH4ZrR.jpg', logo: '/eXYgB4EOd7o1TWvLWrWoxExaONw.png', more: ['/vyL7L68jz5nGWhoBgsgHm6rTn74.jpg', '/uAhR6XBZvQPri0ACAXi7veHJCWq.jpg', '/lywmuPU5Hr1Mnpb9UGeDbILmkTx.jpg'] },
+  { id: 313369, poster: '/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg', still: '/rVRtRE6HJ5xbdo5jd9aTT8tEVaF.jpg', tall: '/cskhNPxFE6NDXwp1zyIQWhmZJ89.jpg', logo: '/dDchHi1Y5X9U8ROWeecmN7Zxrfs.png', more: ['/z830hvnEW6E7KyMSLRKm4HvJRhN.jpg', '/nxsqOOMFfz7mWW8JLmpcLjNz7E2.jpg', '/17QOQENrIS5DvazwpqW6jrcWA1T.jpg'] },
+  { id: 361743, poster: '/n0YuM4f5lvGAP6MAW2kBIzugXnc.jpg', still: '/ndaARSKqKfvPWDS0R3CAbBoCutI.jpg', tall: '/e5N2Zk3XEvQfLy1g6ZFNv4w7HNO.jpg', logo: '/xGumNgL4pw3bdXDlhzAG2X4eo2I.png', more: ['/vvfjmGd4iypwE89e3ZkhEsTNQyH.jpg', '/kBSSbN1sOiJtXjAGVZXxHJR9Kox.jpg', '/ieZUPT3k09jvCL4VVPzQ4d6VgtJ.jpg'] },
+  { id: 346698, poster: '/iuFNMS8U5cb6xfzi51Dbkovj7vM.jpg', still: '/mbYTRO33LJAgpCMrIn9ibiWHbMH.jpg', tall: '/sqvLahrvMjHqhaMQv0iXCM2dZCJ.jpg', logo: '/zst8tT4d7klJNLAmBupAxXgt7op.svg', more: ['/tTfnd2VrlaZJSBD9HUbtSF3CqPJ.jpg', '/nHf61UzkfFno5X1ofIhugCPus2R.jpg', '/4806moKxI5hCKmQz8TcQC0Hczfb.jpg'] },
+  { id: 664, poster: '/d4ie3f6QTvNw40V770Uzo87SDZn.jpg', still: '/aoWQe00ctaK5k56yc7vsoqEWdHI.jpg', tall: '/nNMTKvfTkfT7xX8Hd3jI6FbnLGj.jpg', logo: '/76UqLv1ZqlOEzfxpXKukkpIRejM.png', more: ['/w2jlq1GgwJTXXNGhELqdFppyngK.jpg', '/trquKQnKuUT2vRS0lnzDUsN23y1.jpg', '/rxoB7EDCqhpRHYaA4IZRF4WEnRP.jpg'] },
+  { id: 19995, poster: '/gKY6q7SjCkAU6FqvqWybDYgUKIF.jpg', still: '/xg8QMKgG0NgAIVJQZD4X2scenxu.jpg', tall: '/eg8JKzFCb9uAZjcQhJQxk2OtMkw.jpg', logo: '/bET8bJdM8diTCpUVilWqqu0M3EJ.png', more: ['/usXjm3T1iOUl4CZ3mCnFlWR8bi9.jpg', '/rOxGl2QJBRPUpfLGfwn7gxohU16.jpg', '/Yc9q6QuWrMp9nuDm5R8ExNqbEq.jpg'] },
+  { id: 577922, poster: '/k68nPLbIST6NP96JmTxmZijEvCA.jpg', still: '/5pLwZqvdqUBaG5vaxcSZdoBGWoZ.jpg', tall: '/bHUmjIqaAAjrQ0p8RqagHgCmG7N.jpg', logo: '/klkGMBmx2NDjkjtWxtAjuF6BOy8.png', more: ['/s2i74aEODBPUWO9xY4ZpUAzP6ug.jpg', '/1g7n02DNWOyrYl8WzXViloEHdSC.jpg', '/62kBisTm7o2rLkyJnNt20CcnrGp.jpg'] },
+  { id: 718930, poster: '/j8szC8OgrejDQjjMKSVXyaAjw3V.jpg', still: '/w5GX5zZxFufK3Y7cGrmbimWlNCB.jpg', tall: '/iXHvbYyZBdP7RR0bEUuSoxkcXxo.jpg', logo: '/wdwyoUAS3HKsOSZmiMJyPqJiXBG.png', more: ['/ar2z39ErFSGPeb9ukZ2JzVuoNjt.jpg', '/C8FpZfTPEZDjngPlatiFsaDB4A.jpg', '/jwz9LW0hIsQ6v7DJXgRLtWZOmzX.jpg'] },
+  { id: 135397, poster: '/bkXjL03yWPmiuFqxWEp4zSYVZBY.jpg', still: '/pEZpNBG4J2CViZHcqYZ4hiepeHG.jpg', tall: '/zlZCxYnYeeMNhBE9QCyH5PpdKoy.jpg', logo: '/fZPFhIwUMXSRptsYTccqY05A36w.png', more: ['/qt4OgRuWhT2MayEjmJ6DC8knP1F.jpg', '/wHFerwKVOLrJyQ53ctAdHsfmW8A.jpg', '/krP3OWnaJDw4nFReL8B5Pz4Bql5.jpg'] },
+  { id: 297761, poster: '/sk3FZgh3sRrmr8vyhaitNobMcfh.jpg', still: '/hlYU7AWngvNtdJW9N1yTMG6irau.jpg', tall: '/6T0L3Jc8bsqpT8eH80meI851YPd.jpg', logo: '/dLUBVPW0ATshx5phvg3zaXBDOhS.png', more: ['/4NFyaWyTwtlXGrC2C5VEdvcb06x.jpg', '/7UC7NNfWh6XFSSOGZ8AIKKC2Wlx.jpg', '/2KSZ7lFnyfJphMBOj9UZaniqR9p.jpg'] },
+  { id: 282035, poster: '/zxkY8byBnCsXodEYpK8tmwEGXBI.jpg', still: '/5TC6gKrmtnoGE3c3lHeNPevkn4Z.jpg', tall: '/eWWzEpo78aOJd4OFHBBI784llJp.jpg', logo: '/cz7Nbmxq0wjRPyYsLQJyfxVflb4.png', more: ['/dds1ox9rv6rvbUAllJ2zpkuyHM1.jpg', '/bV4tL4HyxVtM9DSueOTOgBc7C3N.jpg', '/yNX7htyz52cFpLSvFe9wnQPtxGJ.jpg'] },
+  { id: 526896, poster: '/Av8Z2jZhEm1FLkFzMThzz9hndJF.jpg', still: '/kdUArJCSTW8bpJipOqkvCZsVEqi.jpg', tall: '/bvKe9DsSTzaRudkDW72OSikGNws.jpg', logo: '/cbm87W723NwfChCidLSQ63y6jfY.png', more: ['/egm37VwEeLwiOCxLVD3bK8Ds2D5.jpg', '/lcKbSI0XX5seJrx8s3fQnaRhsUo.jpg', '/9WXnKzrJ3jJMc4LIkuUkSB2Rpue.jpg'] },
+  { id: 378236, poster: '/60bTx5z9zL1AqCjZ0gmWoRMJ6Bb.jpg', still: '/rr9CtyEzuux21upUhNQpyfQ9oeG.jpg', tall: '/rerwFcLNo6zBG6Wf0dpeJ8lPv9C.jpg', logo: '/q9bAC8iZFL2K9TkPjxI6Zm7mmXC.png', more: ['/lJtYsWHjEZLO6oDKYgJfPFbRiYT.jpg', '/onxpcEc7IgiXkQnuIK7nICObV3v.jpg', '/kTrgxhRSj2sun89bDbnGCPBiey6.jpg'] },
+  { id: 536869, poster: '/aCNch5FmzT2WaUcY44925owIZXY.jpg', still: '/jIYp2YBe5Bz9DUHX8skiPcEaj7p.jpg', tall: '/9xb7xztqUy74gQpGNJiG8wzJkDS.jpg', logo: '/A0EhpP6k0UNq6afDRboF0fsoe3U.png', more: ['/wPEUWVzBqoOVqtpKHogmcHkYVo2.jpg', '/5kF4Pu8BQWrScZCcqQaqdB8GaWE.jpg', '/ulIQ80MM58GTivqvIaU3O2AC3xs.jpg'] },
 ];
