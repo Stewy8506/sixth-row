@@ -3,7 +3,9 @@
 const $ = s => document.querySelector(s), body = document.body;
 const canvas = $('#wall'), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const gl = still ? null : canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
-if (gl) start();
+// Safari can run this before the stylesheet is in, and the scene takes its colors and sizes from there
+const styled = () => getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+if (gl) { let begun = false; const begin = () => { if (!begun && styled()) { begun = true; start(); } }; begin(); if (!begun) { $('link[href="/site.css"]').addEventListener('load', begin); addEventListener('load', begin); const wait = setInterval(() => { begin(); if (begun) clearInterval(wait); }, 50); } }
 
 function start() {
   const IMG = 'https://image.tmdb.org/t/p/', EYE = 15.9, DISPLAY = '"Gasoek One","Host Grotesk",sans-serif';
@@ -16,6 +18,7 @@ function start() {
   const films = [...document.querySelectorAll('.row a')].map((a, i) => ({
     a, i, d: a.dataset, home: tiers.findIndex(t => t.key === a.closest('.row').id), scores: JSON.parse(a.dataset.scores ?? '{}'), score: +a.dataset.score || null,
     rnd: Math.abs(Math.sin(i * 78.233 + 1) * 43758.5453) % 1, now: null, hover: 0, wait: 0 }));
+  for (const row of document.querySelectorAll('.row')) row.removeAttribute('id'); // or the browser scrolls to #B by itself as well
   let by = '';
   const SAT = [1, 1, .85, .62, .34, 0];
 
