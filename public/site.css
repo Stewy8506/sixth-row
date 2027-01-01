@@ -51,6 +51,9 @@ img{display:block}
 [data-scene=list].rest .sort:not([hidden]){opacity:1;visibility:visible}.sort>*{flex:none;white-space:nowrap}.sort span{color:#a9a5a3;margin-right:10px}.sort button{min-height:44px;padding:0 12px;position:relative}.sort button::after{content:"";position:absolute;left:12px;right:12px;bottom:9px;height:2px;background:var(--S);scale:0 1;transform-origin:0 0;transition:scale .4s var(--out)}.sort :is([aria-pressed=true],:hover)::after{scale:1}
 :is(.holding,.end) :is(.cap,.names,.sort){opacity:0!important;visibility:hidden!important}
 
+/* while the covers load */
+.boot{overflow:hidden;background:var(--F)}.boot .home:not(.three){background:var(--F)}.boot .home:not(.three)>*{opacity:0}.home .bar{transition:color .3s,opacity .8s .1s}.boot .bar{opacity:0;pointer-events:none}.fall .cap{opacity:0;transition:opacity .2s}.boot .cap{color:#fff}.boot .cap a{font-variant-numeric:tabular-nums}
+
 /* why a film is where it is: shared by the film you pick up and its page */
 .what :is(h1,h2){font:clamp(44px,8vw,150px)/.88 var(--big);overflow-wrap:break-word;text-wrap:balance}.by{margin-top:18px;font-size:clamp(15px,1.15vw,18px)}.say{margin-top:14px;max-width:25em;font-size:clamp(19px,1.75vw,29px);line-height:1.18;letter-spacing:-.025em;font-weight:500;white-space:pre-line;overflow-wrap:anywhere;text-wrap:pretty}.say:empty{display:none}
 .sum{display:flex;align-items:end;gap:16px;font-size:clamp(15px,1.15vw,18px);line-height:1.25}.sum b{font:clamp(50px,5vw,92px)/.8 var(--big)}.sum span{max-width:9em;text-wrap:balance}

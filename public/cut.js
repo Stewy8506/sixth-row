@@ -1,4 +1,11 @@
 // Runs before the page's first frame, so it can take part in the move from one page to the next
+// The loader plays on a visit or a reload, not when coming back from a film
+const root = document.documentElement, how = performance.getEntriesByType('navigation')[0]?.type;
+if (location.pathname === '/' && !location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches && (how === 'reload' || how !== 'back_forward' && !document.referrer.startsWith(location.origin))) {
+  root.classList.add('boot'); history.scrollRestoration = 'manual';
+  setTimeout(() => { if (!document.body.classList.contains('three')) root.classList.remove('boot'); }, 6000); // the scene never came: show the plain list
+}
+
 // The clicked still becomes the film's page, and back again
 const isFilm = u => u?.pathname.startsWith('/film/');
 const tag = (path, transition) => {
