@@ -47,7 +47,7 @@ function start() {
 vec3 r(vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}
 void main(){vec2 s=a*size.xy;float c=bend.x+.0001,k=s.x*c;vec3 v=vec3(sin(k)/c,s.y,(cos(k)-1.)/c-bend.y*s.y*s.y+size.z);
 n=r(normalize(vec3(sin(k),2.*bend.y*s.y,cos(k))));w=r(v)+pos;t=vec2(a.x+.5,.5-a.y);gl_Position=vp*vec4(w,1);}`,
-  `precision highp sampler2DArray;uniform sampler2DArray art;uniform sampler2D big,ink;uniform vec3 eye,tint,fog,iris;uniform vec4 look;uniform float kind,layer,blur;in vec2 t;in vec3 n,w;out vec4 o;
+  `precision highp sampler2DArray;uniform sampler2DArray art;uniform sampler2D big,ink;uniform vec3 eye,tint,fog,iris;uniform sampler2D pic,was;uniform vec4 wash,crop;uniform vec4 look;uniform float kind,layer,blur;in vec2 t;in vec3 n,w;out vec4 o;
 void main(){
 if(kind<.5){ // a film
  vec3 N=normalize(n),V=normalize(eye-w);float back=step(dot(N,V),0.);vec2 u=back>.5?vec2(1.-t.x,t.y):t;N*=1.-2.*back;
@@ -59,8 +59,13 @@ if(kind<.5){ // a film
  vec2 d=abs(t-.5)*2.;float e=smoothstep(1.,.45,d.x)*smoothstep(1.,.6,d.y);o=vec4(tint,e*look.y);
 }else{ // lettering
  if(iris.z!=0.&&(distance(gl_FragCoord.xy,iris.xy)-abs(iris.z))*sign(iris.z)>0.)discard;
- float a=texture(ink,t).r,e=max(fwidth(a)*.75,.02);a=smoothstep(.5-e,.5+e,a);a*=step(t.y,look.x);if(a*look.y<.01)discard;o=vec4(tint,a*look.y);
+ float a=texture(ink,t).r,e=max(fwidth(a)*.75,.02);a=smoothstep(.5-e,.5+e,a);a*=step(t.y,look.x);if(a*look.y<.01)discard;
+ vec3 c=tint;if(wash.x>.01){vec3 p=mix(texture(was,(t-.5)*crop.zw+.5).rgb,texture(pic,(t-.5)*crop.xy+.5).rgb,smoothstep(0.,.35,wash.y*1.35-t.x));p=mix(vec3(dot(p,vec3(.3,.59,.11))),p,wash.z);c=mix(tint,mix(tint,p,wash.w),wash.x);}
+ o=vec4(c,a*look.y);
 }}`);
+  const full = compile('layout(location=0) in vec2 a;out vec2 t;void main(){t=a+.5;gl_Position=vec4(a*2.,0,1);}', `uniform sampler2D pic;uniform vec3 iris;uniform vec4 crop,tone;uniform float fade;in vec2 t;out vec4 o;
+void main(){vec3 c=texture(pic,vec2(.5,.5)+(vec2(t.x,1.-t.y)-.5)*crop.xy+crop.zw).rgb;c=mix(c,tone.rgb*mix(.2,1.1,dot(c,vec3(.3,.59,.11))),tone.a);
+o=vec4(c*mix(mix(.3,.5,tone.a),mix(.8,.96,tone.a),smoothstep(0.,.6,t.y)),fade*smoothstep(iris.z,iris.z*.72-1.,distance(gl_FragCoord.xy,iris.xy)));}`);
   const SEG = 14, grid = [], order = [];
   for (let y = 0; y <= SEG; y++) for (let x = 0; x <= SEG; x++) grid.push(x / SEG - .5, y / SEG - .5);
   for (let y = 0; y < SEG; y++) for (let x = 0; x < SEG; x++) { const i = y * (SEG + 1) + x; order.push(i, i + 1, i + SEG + 1, i + 1, i + SEG + 2, i + SEG + 1); }
@@ -113,15 +118,27 @@ if(kind<.5){ // a film
   }
 
   /* ---- where things go ---- */
-  let W, H, tall, step, scale, rows;
+  let W, H, tall, scale, rows, stops = [], end = 0;
   const LAST = tiers.length + 1, sceneOf = i => i + 2;
   function arrange() {
     rows = tiers.map(() => []); for (const f of films) { const n = f.scores[by]; f.tier = !by ? f.home : n ? tiers.findIndex(t => n >= t.cut) : -1; if (f.tier >= 0) rows[f.tier].push(f); }
     for (const r of rows) { if (by) r.sort((a, b) => b.scores[by] - a.scores[by] || a.i - b.i); r.forEach((f, i) => { f.at = i; f.of = r.length; }); }
   }
+  /* The scroll is a list of stops: the opening, the tier list, then for each tier its letter followed by its films, one at a time.
+     Scrolling only picks the stop. How the scene gets there runs on its own clock. */
+  const GAP = 1, ALONE = 10, arrival = [], pegs = Object.assign(document.createElement('div'), { className: 'pegs' }); $('#run').append(pegs);
+  function timeline() {
+    stops = [{ cur: 0 }, { cur: 1 }]; for (const f of films) f.stop = null;
+    tiers.forEach((t, i) => {
+      arrival[i] = stops.length; stops.push({ cur: i + 2, tier: i });
+      for (let j = 0; j < rows[i].length;) { const group = rows[i].slice(j, j + (j < ALONE ? 1 : 3)); j += group.length; group.forEach((f, n) => { f.stop = stops.length; f.slot = n - (group.length - 1) / 2; f.many = group.length; }); stops.push({ cur: i + 2, tier: i, group }); } // past the first ten, three share a stop
+    });
+    end = (stops.length - 1) * GAP; $('#run').style.height = (end + 1) * H + 'px';
+    pegs.innerHTML = stops.map((_, i) => `<i style="top:${i * GAP * H}px"></i>`).join(''); // where a swipe comes to rest
+  }
   function resize() {
     const w = innerWidth, dpr = Math.min(devicePixelRatio, 2); H = canvas.clientHeight || innerHeight; canvas.width = w * dpr; canvas.height = H * dpr; gl.viewport(0, 0, canvas.width, canvas.height);
-    W = 10 * w / H; tall = W < 8; scale = clamp(W / 14, .46, 1.1); step = H * 1.25; $('#run').style.height = step * LAST + H + 'px'; setHeadline();
+    W = 10 * w / H; tall = W < 8; scale = clamp(W / 14, .46, 1.1); timeline(); setHeadline();
   }
   const TOP = .56, BOTTOM = .74, rowH = (10 - TOP - BOTTOM) / tiers.length;
   const listTop = i => i === 0 ? 5 : 5 - TOP - i * rowH, listMid = i => 5 - TOP - (i + .5) * rowH;
@@ -134,6 +151,11 @@ if(kind<.5){ // a film
     C(f) { const n = f.of, u = n > 1 ? f.at / (n - 1) : .5; return pose(mix(W * .265, -W * .29, u), mix(-1.5, -1.1, u), mix(4.6, .7, u), 0, -.5, 0, 3.5 * Math.max(scale, .5), .02); },
     D(f, e, t) { const n = f.of, u = n > 1 ? f.at / (n - 1) * 2 - 1 : 0, lean = -.16 - f.at / n * .8, h = 4 * Math.max(scale, .55); return pose(u * W * .27, -4.6 + h * .5 * Math.cos(lean) + h * .33 * Math.sin(-lean), 2.4 - f.at * .4, 0, .12, lean, h, -.08); },
     F(f, e) { const d = clamp((1 + e) * 1.9 - f.at / f.of * .5), b = d < .6 ? 1 - (d / .6) ** 2 : .1 * Math.sin((d - .6) / .4 * 3.1416), u = f.of > 1 ? f.at / (f.of - 1) * 2 - 1 : 0, r = f.rnd - .5; return pose(u * W * .24 + r * 1.2, -2.75 + b * 27, 2.2 + (f.at % 2) * 1.5, -.95 + b * 1.5, r * .6 + b, u * -.5 + r * .8 + b * 2, 4.2 * Math.max(scale, .58), .1); },
+  };
+  const TILT = { D: -.1, F: .1 }, TALL = { S: 6.5, A: 6.3, B: 6, C: 5.7, D: 5.4, F: 5.2 };
+  const spotlit = (f, t) => {
+    const k = tiers[f.tier].key, z = 4.4, near = (EYE - z) / EYE, size = TALL[k] / 6.5, trio = f.many > 1; let h = tall ? Math.min(W * .93, 5.1) * size : TALL[k] * Math.min(1, W / 11); if (trio) h = Math.min(h * .8, W * .45);
+    return pose((trio ? f.slot * h * .72 : 0) * near, (tall ? 1.35 : trio ? .5 : -.1) * near, z + (trio ? .2 - Math.abs(f.slot) * .2 : 0), -mouse.y * .12, mouse.x * .25 + Math.sin(t * .5) * .06, (TILT[k] ?? 0) + (k === 'F' ? Math.sin(t * 1.7 + f.i) * .05 : 0), h * near, .03, SAT[f.tier]);
   };
   const away = pose(0, -3, -30, 0, 0, 0, 1, 0, 0, 0);
   function place(f, scene, t) {
@@ -151,7 +173,39 @@ if(kind<.5){ // a film
   /* ---- what the visitor is doing ---- */
   let cur = 0, goal = 0, speed = 0, age = 0, held = null, last = null, flood = 0, hiOn = 0, over = null, spin = 0, spinTo = 0, shown = -1;
   const mouse = { x: 0, y: 0, tx: 0, ty: 0, cx: -1, cy: -1 }, view = { eye: [0, 0, EYE], vp: null };
-  const jump = (scene, now) => scrollTo({ top: scene * step, behavior: now ? 'instant' : 'smooth' });
+  const topOf = i => Math.round(i * GAP * H), bottom = () => document.documentElement.scrollHeight - innerHeight;
+  let touch = null, finger = false; // the stop a swipe began on: it can move one from there, however hard it is thrown
+  const jump = (i, soft) => { touch = null; scrollTo({ top: i >= stops.length ? bottom() : topOf(i), behavior: soft ? 'smooth' : 'instant' }); };
+  let stop = 0, way = 1, was = 0, idle = 0, spot = null, spotShown = null, trip = { from: 0, to: 0, t: 1, long: 1 }; const glow = tiers.map(() => 0);
+  function follow(dt) {
+    const last = stops.length - 1, u = clamp(scrollY / (GAP * H), 0, last); if (Math.abs(u - was) > .001) { way = Math.sign(u - was); was = u; idle = 0; } else idle += dt;
+    let next = idle > .12 ? Math.round(u) : way > 0 ? Math.floor(u + .7) : Math.ceil(u - .7); if (touch !== null) next = clamp(next, touch - 1, touch + 1); if (next !== stop) { way = Math.sign(next - stop); stop = clamp(next, 0, last); }
+    if (touch !== null && !finger && idle > .12 && Math.round(u) !== stop) jump(stop);
+    const s = stops[stop]; goal = s.cur; if (trip.to !== goal) trip = { from: cur, to: goal, t: 0, long: .95 + Math.min(4, Math.abs(goal - cur)) * .2 };
+    trip.t = Math.min(1, trip.t + dt / trip.long); cur = mix(trip.from, trip.to, 1 - (1 - trip.t) ** 1.7); spot = s.group && Math.abs(goal - cur) < .45 ? s.group[0] : null;
+  }
+  /* One gesture, one stop. A trackpad keeps sending movement long after the fingers have left it, always fading:
+     so after a step, only movement that grows again, or that never faded, counts as asking for more. */
+  const push = { sum: 0, at: 0, last: 0, peak: 0, low: 1e9, size: 0, raw: 0, way: 0 };
+  function advance(d) {
+    const past = scrollY > topOf(stops.length - 1) + H * .2; if (d < 0 && past) return jump(stops.length - 1, true);
+    const to = stop + d; if (to < 0 || past) return; jump(to, to >= stops.length);
+  }
+  const busy = () => opening || held || $('#index').open;
+  addEventListener('wheel', e => {
+    if (e.ctrlKey || $('#index').open || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; e.preventDefault(); if (busy()) return;
+    const now = e.timeStamp, d = e.deltaY * [1, 32, H][e.deltaMode], size = Math.abs(d), turn = Math.sign(d); if (!d) return;
+    const since = now - push.at, gap = now - push.last, fresh = turn !== push.way || gap > 400 || gap > 150 && size >= push.raw * .95; // a stutter in the glide is not a new gesture if (turn !== push.way || now - push.last > 400) push.sum = 0;
+    push.last = now; push.way = turn; push.raw = size; push.size = fresh ? size : push.size * .6 + size * .4; push.peak = Math.max(push.peak, push.size); push.sum += size; if (since > 300) push.low = Math.min(push.low, push.size);
+    if (push.at && since < 620 || !(push.free ||= fresh || push.size > push.low * 1.8 + 6 || since > 950 && push.size > push.peak * .7) || push.sum < 10) { if (push.at && since < 620) { push.sum = 0; push.free = false; } return; }
+    Object.assign(push, { at: now, sum: 0, peak: push.size, low: 1e9, free: false }); advance(turn);
+  }, { passive: false });
+  addEventListener('touchstart', () => { finger = true; if (busy()) return; if (touch !== null && Math.round(was) !== stop) jump(stop); touch = stop; }, { passive: true });
+  for (const on of ['touchend', 'touchcancel']) addEventListener(on, e => { finger = e.touches.length > 0; idle = 0; }, { passive: true });
+  addEventListener('keydown', e => {
+    if (busy() || e.metaKey || e.ctrlKey || e.altKey || e.target.closest?.('input,textarea,select')) return; const d = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key] ?? (e.key === ' ' && !e.target.closest?.('button,a') ? (e.shiftKey ? -1 : 1) : 0);
+    if (d) { e.preventDefault(); if (!e.repeat || performance.now() - push.at > 620) { push.at = performance.now(); advance(d); } } else if (e.key === 'Home') { e.preventDefault(); jump(0); } else if (e.key === 'End') { e.preventDefault(); jump(stops.length); }
+  });
   const caption = $('.cap'), capL = caption.querySelector('p'), capR = caption.querySelector('a'), ink = dark => document.documentElement.style.setProperty('--ink', dark ? '#fff' : '#0d0c0c');
   const say = (el, html) => { if (el.dataset.now === html) return; el.dataset.now = html; el.innerHTML = html; el.classList.remove('new'); void el.offsetWidth; el.classList.add('new'); };
   const text = s => { const e = document.createElement('i'); e.textContent = s; return e.innerHTML; };
@@ -180,17 +234,42 @@ if(kind<.5){ // a film
   function label(scene) {
     const t = tiers[scene - 2]; body.dataset.scene = scene === 0 ? 'open' : scene === 1 ? 'list' : 'tier'; ink(held ? tiers[held.home].dark : t?.dark); caption.classList.toggle('pale', !!t?.dark);
     say(capL, t ? `<b>${text(t.name)}</b> ${rows[scene - 2].length} ${rows[scene - 2].length === 1 ? 'film' : 'films'}` : scene === 0 ? $('.intro').innerHTML : '');
-    const f = over ?? null; say(capR, f ? `<b>${text(f.d.title)}</b> ${by ? f.scores[by] ?? '' : f.score ?? ''}` : scene === 0 ? 'Scroll to see the list' : t && rows[scene - 2].length ? (matchMedia('(hover:hover)').matches ? 'Pick one up' : 'Tap one to pick it up') : '');
+    const f = over ?? null; say(capR, f ? `<b>${text(f.d.title)}</b> ${by ? f.scores[by] ?? '' : f.score ?? ''}` : scene === 0 ? 'Scroll to see the list' : t && rows[scene - 2].length ? 'Scroll to go through them' : '');
     document.querySelectorAll('.bar nav a').forEach((a, i) => i === scene - 2 ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
   }
 
+  const card = $('.spot'), at = q => card.querySelector(q); let words2 = 0;
+  function introduce(f) { // the old words leave before the new ones come
+    spotShown = f; clearTimeout(words2); card.classList.remove('new'); body.classList.toggle('lit', !!f); if (!f) return;
+    const first = !card.dataset.tier || !card.classList.contains('on'); card.classList.remove('on'); words2 = setTimeout(() => {
+      const t = tiers[f.tier], all = stops[f.stop].group, many = all.length > 1, h = at('h3'); card.dataset.tier = t.key; card.classList.toggle('many', many);
+      h.textContent = all.map(f => f.d.title).join(', '); at('.by').textContent = many ? '' : [f.d.by, f.d.year].filter(Boolean).join(', '); at('b').textContent = many ? '' : (by ? f.scores[by] : f.score) ?? ''; at('.say').textContent = many ? '' : f.d.note ?? ''; at('.nth').textContent = `${f.at + 1}${many ? ` to ${f.at + all.length}` : ''} of ${f.of}`;
+      h.style.fontSize = ''; for (let n = 0, px = parseFloat(getComputedStyle(h).fontSize); n < 24 && (h.scrollWidth > h.clientWidth + 1 || h.offsetHeight > H * (tall ? .13 : .34)); n++) h.style.fontSize = (px *= .94) + 'px';
+      card.classList.add('on', 'new');
+    }, first ? 200 : 340);
+  }
+  const wide = f => 'SA'.includes(tiers[f.tier].key), stillOf = f => wide(f) && tall && f.d.tall ? `w780${f.d.tall}` : f.d.still ? `${wide(f) ? 'w1280' : 'w780'}${f.d.still}` : null;
+  let shots = [], veil = 0; const inside = tiers.map(() => ({ now: null, old: null, t: 1 }));
+  function stills(dt) { // S and A get the whole screen, B and C get the inside of their letter
+    stops.forEach((s, i) => { const f = s.group?.[0]; if (!f) return; const far = Math.abs(i - stop), from = s.tier < 4 && stillOf(f);
+      if (far <= 2 && !f.pic && from) { const pic = f.pic = { tex: null, from }; load(`${IMG}${from}?scene`).then(im => jobs.push(() => { if (f.pic !== pic) return; pic.ratio = im.width / im.height; pic.tex = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, pic.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); soft(gl.TEXTURE_2D); }), () => {}); }
+      else if (far > 4 && f.pic && !shots.some(s => s.pic === f.pic) && !inside.some(s => s.now === f.pic || s.old === f.pic)) { if (f.pic.tex) gl.deleteTexture(f.pic.tex); f.pic = null; }
+    });
+    const pic = spot?.pic?.tex ? spot.pic : null, whole = spot && wide(spot) && stillOf(spot);
+    if (whole && pic && shots.at(-1)?.pic !== pic) { shots = shots.filter(s => s.pic !== pic); shots.push({ pic, tier: spot.tier, t: 0, fade: 1 }); }
+    for (const s of shots) { s.t = Math.min(1, s.t + dt / 1.25); if (!whole || shots.at(-1).tier !== s.tier && shots.at(-1).t === 1) s.fade = Math.max(0, s.fade - dt / .5); }
+    const top = shots.findLastIndex(s => s.t === 1); shots = shots.filter((s, i) => s.fade > 0 && i >= top); veil = mix(veil, whole && shots.length ? 1 : 0, 1 - Math.exp(-6 * dt));
+    tiers.forEach((t, i) => { const s = inside[i]; if (spot?.tier === i && !whole && pic && s.now !== pic) { s.old = s.now; s.now = pic; s.t = 0; } s.t = Math.min(1, s.t + dt / 1.1); if (glow[i] < .01 && !spot) s.now = s.old = null; });
+  }
+
   const panel = $('#film');
+  let landing = null; // where to stand once a film is put back
   function show(f, push = true) {
-    if (held === f || opening) return; const was = held; held = f; spin = spinTo = 0; over = null; canvas.style.cursor = '';
+    if (held === f || opening) return; const before = held; held = f; spin = spinTo = 0; over = null; canvas.style.cursor = '';
     body.classList.toggle('holding', !!f); panel.hidden = !f;
-    if (push) { if (!f) { if (history.state?.film) history.back(); else history.replaceState(null, '', '/'); } else history[was ? 'replaceState' : 'pushState']({ film: f.i }, '', f.a.getAttribute('href')); }
+    if (push) { if (!f) { if (history.state?.film) history.back(); else history.replaceState(null, '', '/'); } else history[before ? 'replaceState' : 'pushState']({ film: f.i }, '', f.a.getAttribute('href')); }
     document.title = f ? `${f.d.title}, ${$('.bar .name').textContent}` : $('.bar .name').textContent;
-    if (!f) { label(Math.round(goal)); return; }
+    if (!f) { shown = -1; if (before?.stop && cur > 1.5) { landing = before.stop; jump(landing); } return; }
     last = f; hiOn = 0; ink(tiers[f.home].dark); const t = tiers[f.home];
     panel.querySelector('.as').innerHTML = `<b>${t.key}</b> ${text(t.name)}`; const h = panel.querySelector('h2'); h.textContent = f.d.title; fit(h);
     panel.querySelector('.by').textContent = [f.d.by, f.d.year].filter(Boolean).join(', '); panel.querySelector('.say').textContent = f.d.note ?? '';
@@ -202,14 +281,14 @@ if(kind<.5){ // a film
   function fit(h) { let size = tall ? innerWidth * .15 : Math.min(innerWidth * .15, innerHeight * .3); const most = tall ? innerHeight * .15 : innerHeight * .3; do { size *= .95; h.style.fontSize = size + 'px'; } while ((h.scrollWidth > h.clientWidth + 1 || h.offsetHeight > most) && size > 22); }
   const move = by => { const all = films.filter(f => f.tier >= 0), i = all.indexOf(held); show(all[(i + by + all.length) % all.length]); };
   panel.querySelector('.prev').onclick = () => move(-1); panel.querySelector('.on').onclick = () => move(1); panel.querySelector('.shut').onclick = () => show(null);
-  addEventListener('popstate', () => show(films[history.state?.film] ?? null, false));
+  addEventListener('popstate', () => { show(films[history.state?.film] ?? null, false); if (landing && !held) { const to = landing; landing = null; requestAnimationFrame(() => requestAnimationFrame(() => jump(to))); } }); // after the browser has restored its own idea of the scroll
   addEventListener('keydown', e => { if (!held || $('#index').open) return; if (e.key === 'Escape') show(null); if (e.key === 'ArrowRight') move(1); if (e.key === 'ArrowLeft') move(-1); });
   const sorts = [...document.querySelectorAll('.sort button')];
-  for (const b of sorts) b.onclick = () => { by = b.dataset.by; for (const o of sorts) o.setAttribute('aria-pressed', o === b); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); arrange(); for (const f of films) f.wait = .9 + f.rnd * .5; };
-  for (const a of document.querySelectorAll('.bar nav a')) a.addEventListener('click', e => { e.preventDefault(); if (held) show(null); jump(sceneOf(tiers.findIndex(t => '/#' + t.key === a.getAttribute('href')))); });
+  for (const b of sorts) b.onclick = () => { by = b.dataset.by; for (const o of sorts) o.setAttribute('aria-pressed', o === b); b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); arrange(); timeline(); for (const f of films) f.wait = .9 + f.rnd * .5; };
+  for (const a of document.querySelectorAll('.bar nav a')) a.addEventListener('click', e => { e.preventDefault(); if (held) show(null); jump(arrival[tiers.findIndex(t => '/#' + t.key === a.getAttribute('href'))]); });
   $('.bar .name').addEventListener('click', e => { e.preventDefault(); if (held) show(null); jump(0); });
   capR.onclick = e => { e.preventDefault(); if (Math.round(goal) === 0) jump(1); };
-  for (const f of films) f.a.addEventListener('focus', () => { jump(sceneOf(f.home)); over = f; });
+  for (const f of films) f.a.addEventListener('focus', () => jump(f.stop ?? 1));
 
   const under = (x, y) => { // the nearest film the pointer is on
     const nx = (x / innerWidth * 2 - 1) * W / 2, ny = (1 - y / H * 2) * 5, e = view.eye, dir = [nx - e[0], ny - e[1], -e[2]]; let hit = null, near = 1e9;
@@ -219,7 +298,7 @@ if(kind<.5){ // a film
   let grab = null;
   canvas.addEventListener('pointerdown', e => { grab = { x: e.clientX, y: e.clientY, far: 0, from: spinTo }; if (held) canvas.setPointerCapture(e.pointerId); });
   addEventListener('pointermove', e => { mouse.tx = e.clientX / innerWidth * 2 - 1; mouse.ty = 1 - e.clientY / innerHeight * 2; if (e.pointerType === 'mouse') { mouse.cx = e.target === canvas ? e.clientX : -1; mouse.cy = e.clientY; } if (grab) { grab.far = Math.max(grab.far, Math.hypot(e.clientX - grab.x, e.clientY - grab.y)); if (held) spinTo = grab.from + (e.clientX - grab.x) * .011; } });
-  addEventListener('pointerup', e => { if (!grab) return; const tap = grab.far < 7; grab = null; if (!tap) { spinTo = Math.round(spinTo / Math.PI) * Math.PI; if (Math.abs(spinTo) % 6.283 > 3) setTimeout(() => { if (!grab) spinTo = Math.round(spinTo / 6.283) * 6.283; }, 900); return; } const f = under(e.clientX, e.clientY); if (held) { if (f !== held) show(null); } else if (f) show(f); });
+  addEventListener('pointerup', e => { if (!grab) return; const tap = grab.far < 7; grab = null; if (!tap) { spinTo = Math.round(spinTo / Math.PI) * Math.PI; if (Math.abs(spinTo) % 6.283 > 3) setTimeout(() => { if (!grab) spinTo = Math.round(spinTo / 6.283) * 6.283; }, 900); return; } const f = under(e.clientX, e.clientY); if (held) { if (f !== held) show(null); } else if (f) { if (cur > .5 && f.stop && f !== spot) jump(f.stop); else show(f); } });
   addEventListener('pointercancel', () => { grab = null; });
 
   /* ---- drawing ---- */
@@ -237,9 +316,11 @@ if(kind<.5){ // a film
     const deep = top ? 0 : clamp(-P.p[2] * .05, 0, .42); gl.uniform1f(U.kind, 0); gl.uniform1f(U.layer, f.i); gl.uniform1f(U.blur, top ? 0 : clamp(-P.p[2] * .2 - .4, 0, 1.6)); gl.uniform3fv(U.pos, P.p); gl.uniform3f(U.size, P.h / 1.5, P.h, 0); gl.uniform3fv(U.fog, cur < .5 ? PAPER : hue); gl.uniform4f(U.look, P.sat, P.show, deep, top ? hiMix : 0); mesh();
   }
   let hiMix = 0;
-  function solid(tex, x, y, w, h, q, depth, face, side, layers, wipe = 1) { // lettering with real thickness
+  function solid(tex, x, y, w, h, q, depth, face, side, layers, wipe = 1, art = null) { // lettering with real thickness
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1f(U.kind, 2); gl.uniform4fv(U.q, q); gl.uniform2f(U.bend, 0, 0); gl.uniform3f(U.pos, x, y, 0); gl.uniform4f(U.look, wipe, 1, 0, 0);
-    for (let i = 0; i <= layers; i++) { const front = i === layers; gl.uniform3fv(U.tint, front ? face : side); gl.uniform3f(U.size, w, h, (i / layers - .5) * depth); mesh(); }
+    if (art) { const fit = p => { const k = 1400 / 1024 / p.ratio; return [Math.min(1, k), Math.min(1, 1 / k)]; }, old = art.old ?? art.now; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, art.now.tex); gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, old.tex); gl.uniform4f(U.crop, ...fit(art.now), ...fit(old)); }
+    for (let i = 0; i <= layers; i++) { const front = i === layers; if (front && art) gl.uniform4f(U.wash, art.amount * (art.old ? 1 : smooth(art.t)), art.old ? smooth(art.t) : 1, art.tier === 2 ? .8 : .12, art.tier === 2 ? .92 : .5); gl.uniform3fv(U.tint, front ? face : side); gl.uniform3f(U.size, w, h, (i / layers - .5) * depth); mesh(); }
+    if (art) gl.uniform4f(U.wash, 0, 0, 0, 0);
   }
   const settle = t => smooth((t - .2) / .6); // a scene holds, then moves
 
@@ -249,19 +330,24 @@ if(kind<.5){ // a film
   function frame(now) {
     requestAnimationFrame(frame); const dt = Math.min(.05, (now - then) / 1000); then = now; if (!seen || !lettered) return; age += dt; jobs.shift()?.();
     const ease = k => 1 - Math.exp(-k * dt), t = age; if (fresh) { gl.activeTexture(gl.TEXTURE0); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); fresh = false; }
-    goal = clamp(scrollY / step, 0, LAST); const before = cur; if (opening) loading(dt); cur = opening ? 0 : mix(cur, goal, ease(7)); speed = mix(speed, (cur - before) / Math.max(dt, .004) * 2, ease(8));
+    const before = cur; if (opening) { loading(dt); cur = 0; } else follow(dt); speed = mix(speed, (cur - before) / Math.max(dt, .004) * 2, ease(8));
     mouse.x = mix(mouse.x, mouse.tx, ease(4)); mouse.y = mix(mouse.y, mouse.ty, ease(4)); flood = mix(flood, held ? 1 : 0, ease(held ? 5.5 : 7)); hiMix = mix(hiMix, hiOn, ease(8)); spin = mix(spin, spinTo, ease(9));
     const a = Math.min(LAST - 1, Math.floor(cur)), q = settle(cur - a), scene = Math.round(goal); camera();
     if (opening) speed = 0; else if (!held && !grab) { const f = mouse.cx >= 0 && Math.abs(speed) < 1.2 ? under(mouse.cx, mouse.cy) : mouse.cx >= 0 ? null : over; if (f !== over) { over = f; canvas.style.cursor = f ? 'pointer' : ''; shown = -1; } }
-    if (scene !== shown && !held && !opening) { shown = scene; label(scene); }
-    body.classList.toggle('rest', Math.abs(cur - scene) < .2); body.classList.toggle('end', scrollY > step * LAST + H * .15);
+    if (!opening && !held) { if (scene !== shown) { shown = scene; label(scene); } if (spot !== spotShown) introduce(spot); const t = tiers[scene - 2]; if (t) ink(t.dark || shots.length > 1 || shots[0]?.t > .42 && shots[0].fade > .6); }
+    stills(dt); tiers.forEach((x, i) => { glow[i] = mix(glow[i], spot?.tier === i ? 1 : 0, ease(5)); });
+    body.classList.toggle('rest', Math.abs(cur - scene) < .2); body.classList.toggle('end', scrollY > (end + .3) * H);
 
     const dark = opening && !root.classList.contains('fall'), t0 = opening ? opening.iris : 1, R = Math.hypot(canvas.width, canvas.height) * .62 * smooth(t0) ** 1.25, iris = [canvas.width / 2, canvas.height * (.5 + PILE() / 10), R];
     for (const f of films) {
       if (opening && f.n === undefined) continue; if (dark) { f.now = pile(f); continue; }
       let P = between(place(f, a, t), place(f, a + 1, t), a >= 1 ? q : smooth(q * 1.35 - f.i / films.length * .35)), rate = 11;
-      f.hover = mix(f.hover, over === f && !held ? 1 : 0, ease(9));
-      if (f.hover > .01) { const g = f.hover, list = cur < 1.5 && cur > .5; P = between(P, { ...P, p: [P.p[0], P.p[1] + (list ? .12 : 0), P.p[2] + (list ? 1.1 : 1.5)], q: quat(-mouse.y * .12, mouse.x * .15, 0), h: P.h * (list ? 1.3 : 1.08), sat: 1, bend: 0 }, g); }
+      f.hover = mix(f.hover, over === f && !held && !spot ? 1 : 0, ease(9));
+      const on = !!spot && stops[stop].group.includes(f), had = f.lit ?? 0; if (on !== !!f.on) { f.on = on; f.side = on ? way : -way; if (on && veil > .5) f.lit = Math.max(had, .32); } f.lit = clamp((f.lit ?? 0) + (on ? dt / 1.05 : -dt / 1.1)); const lit = f.lit ** 2 * f.lit * (f.lit * (f.lit * 6 - 15) + 10);
+      if (f.tier >= 0 && cur > 1.2) { // the rest step back for whoever has the light
+        const back = glow[f.tier] * (1 - lit); if (back > .01) P = between(P, { ...P, p: [P.p[0] * 1.3, Math.max(P.p[1] * 1.1, tiers[f.tier].key === 'F' ? (tall ? -1.1 : -2) : tall ? -.5 : -.9), P.p[2] * .3 - 4] }, back); // and clear of the words
+        if (lit > .001) { P = between(P, spotlit(f, t), lit); P.p[0] += Math.sin(lit * 3.1416) * f.side * Math.min(3.4, W * .22); if (veil > .01) P.show *= mix(1, smooth((P.p[2] - .9) / 1.9), veil); } // one leaves to a side as the other comes in from across
+      }
       if (held === f) { const z = 4, k = (EYE - z) / EYE; P = tall ? pose(0, 2.25 * k, z, -mouse.y * .1, spin + mouse.x * .2 - .16, 0, 4.1 * k, .03) : pose(W * .255 * k, -.1, z, -mouse.y * .14, spin + mouse.x * .28 - .2, .02, 7.7 * k, .03); rate = 6.5; }
       else if (f === last && flood > .02) rate = 6.5;
       if (f.wait > 0) { f.wait -= dt; rate = 3.2 + (1.4 - f.wait) * 3; }
@@ -271,7 +357,7 @@ if(kind<.5){ // a film
     gl.clearColor(...(opening ? NIGHT : PAPER), 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(flat.p);
     if (opening && R > 0) { gl.uniform3fv(flat.u.iris, iris); band(5, -5, PAPER); } gl.uniform3f(flat.u.iris, 0, 0, 0);
     const line = i => mix(edge(a, i), edge(a + 1, i), q); tiers.forEach((x, i) => band(line(i), i === tiers.length - 1 ? -5 : line(i + 1), x.hue));
-    gl.useProgram(sheet.p); gl.uniform1i(U.art, 0); gl.uniform1i(U.big, 1); gl.uniform1i(U.ink, 2); gl.uniformMatrix4fv(U.vp, false, view.vp); gl.uniform3fv(U.eye, view.eye); gl.uniform3f(U.iris, 0, 0, 0);
+    gl.useProgram(sheet.p); gl.uniform1i(U.art, 0); gl.uniform1i(U.big, 1); gl.uniform1i(U.ink, 2); gl.uniform1i(U.pic, 3); gl.uniform1i(U.was, 4); gl.uniformMatrix4fv(U.vp, false, view.vp); gl.uniform3fv(U.eye, view.eye); gl.uniform3f(U.iris, 0, 0, 0);
     const things = films.filter(f => f.now && (f !== last || flood < .02)).map(f => ({ z: f.now.p[2], go: () => film(f) }));
     const within = (sign, draw) => () => { if (opening) gl.uniform3f(U.iris, iris[0], iris[1], sign * Math.max(sign < 0 ? R - 2 : R, .01)); draw(); gl.uniform3f(U.iris, 0, 0, 0); };
     if (cur < 1 && !dark) { const y = q * 11, turn = quat(-mouse.y * .1, mouse.x * .2 + Math.sin(t * .35) * .05, 0), w = intro ? 2 : smooth((age - .15) / 1.1); things.push({ z: 0, go: within(1, () => solid(headline.tex, 0, y + (tall ? 1.15 : .6) - (1 - Math.min(w, 1)) * 2.5, headline.w, headline.h, turn, .55, INK, tiers[0].hue, tall ? 9 : 16, w * 1.02)) }); }
@@ -280,16 +366,21 @@ if(kind<.5){ // a film
       [Math.floor(n / 10), n % 10].forEach((d, i) => things.push({ z: -.1, go: within(-1, () => solid(digits[d], (i * 2 - 1) * x, y, h * 720 / 512, h, quat(-mouse.y * .12, mouse.x * .2 + (i ? -.3 : .3), 0), h * .13, PAPER, tiers[0].hue, tall ? 12 : 22)) }));
     }
     tiers.forEach((x, i) => {
-      const A = letterAt(i, a), B = letterAt(i, a + 1), y = mix(A.y, B.y, q), h = mix(A.h, B.h, q), e = cur - sceneOf(i); if (Math.abs(y) > 5 + h * .62) return;
+      const A = letterAt(i, a), B = letterAt(i, a + 1), y = mix(A.y, B.y, q) + (tall ? glow[i] * .75 : 0), h = mix(A.h, B.h, q), e = cur - sceneOf(i); if (Math.abs(y) > 5 + h * .62) return;
       const large = clamp((h - 1.2) / 4), r = quat(-mouse.y * .16 * large, (mouse.x * .3 + Math.sin(t * .4 + i) * .1 - .2 + clamp(e, -1, 1) * .75 * (cur > 1.5 ? 1 : 0)) * large, mix(A.r, B.r, q));
-      const face = x.dark ? [.25, .24, .235] : INK, side = x.dark ? [.03, .03, .03] : x.hue.map(v => v * .5); things.push({ z: large > .2 ? 0 : .1, go: () => solid(x.tex, mix(A.x, B.x, q), y, h * 1400 / 1024, h, r, h * .15, face, side, large > .2 ? tall ? 16 : 30 : 3) });
+      const dim = glow[i] * large, tone = (c, k) => c.map((v, n) => mix(v, x.hue[n] * k, dim)), face = tone(x.dark ? [.25, .24, .235] : INK, x.dark ? 1.5 : .86), side = tone(x.dark ? [.03, .03, .03] : x.hue.map(v => v * .5), x.dark ? .8 : .74); things.push({ z: large > .2 ? 0 : .1, go: () => solid(x.tex, mix(A.x, B.x, q), y, h * 1400 / 1024, h, r, h * .15, face, side, large > .2 ? tall ? 16 : 30 : 3, 1, inside[i].now && dim > .01 ? { ...inside[i], amount: dim, tier: i } : null) });
     });
+    const size = Math.hypot(canvas.width, canvas.height); for (const s of shots) things.push({ z: 1, go: () => { // the next still opens over the one before
+      const open = smooth(s.t), ratio = canvas.width / canvas.height / s.pic.ratio, zoom = .88 + .08 * open; gl.useProgram(full.p); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, s.pic.tex); gl.uniform1i(full.u.pic, 3);
+      gl.uniform3f(full.u.iris, canvas.width / 2, canvas.height * (tall ? .635 : .49), size * .95 * open); gl.uniform1f(full.u.fade, s.fade); gl.uniform4f(full.u.tone, ...tiers[s.tier].hue, tiers[s.tier].key === 'S' ? 0 : 1); gl.uniform4f(full.u.crop, Math.min(1, ratio) * zoom, Math.min(1, 1 / ratio) * zoom, mouse.x * .012, -mouse.y * .012); mesh(); gl.useProgram(sheet.p);
+    } });
     things.sort((m, n) => m.z - n.z); for (const x of things) x.go();
     if (flood > .02) { gl.useProgram(flat.p); band(-5 + 10 * (held ? smooth(flood * 1.12) : smooth(flood)), -5, tiers[last.home].hue); gl.useProgram(sheet.p); film(last, true); }
   }
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; }).observe($('#run'));
-  addEventListener('resize', () => { const p = scrollY / step; resize(); scrollTo({ top: p * step, behavior: 'instant' }); if (held) fit(panel.querySelector('h2')); });
+  addEventListener('resize', () => { const i = stop; resize(); if (scrollY <= topOf(stops.length - 1) + 2) jump(i); if (held) fit(panel.querySelector('h2')); });
   body.classList.add('three'); arrange(); resize();
-  const want = tiers.findIndex(t => '#' + t.key === location.hash); if (want >= 0) { jump(sceneOf(want), true); cur = sceneOf(want); age = 3; } else if (scrollY > step * .5) { cur = scrollY / step; age = 3; }
+  const want = tiers.findIndex(t => '#' + t.key === location.hash); if (want >= 0) { jump(arrival[want]); stop = arrival[want]; cur = sceneOf(want); age = 3; } else if (scrollY > H * .3) { stop = clamp(Math.round(scrollY / (GAP * H)), 0, stops.length - 1); cur = stops[stop].cur; age = 3; }
+  trip = { from: cur, to: cur, t: 1, long: 1 }; root.classList.add('pegged');
   requestAnimationFrame(frame);
 }

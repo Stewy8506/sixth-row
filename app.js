@@ -51,7 +51,7 @@ const credits = site => `<footer><p>${esc(site.name)}${site.updated ? `, updated
 
 function home(site, films, owner) {
   const by = k => films.filter(f => f.tier === k);
-  const data = f => Object.entries({ title: f.title, by: f.director, year: f.year, note: f.note, poster: f.art.poster, score: overall(f.scores), scores: marks(f).length && JSON.stringify(f.scores), verdict: verdict(f) }).filter(([, v]) => v).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
+  const data = f => Object.entries({ title: f.title, by: f.director, year: f.year, note: f.note, poster: f.art.poster, still: f.art.still, tall: f.art.tall, score: overall(f.scores), scores: marks(f).length && JSON.stringify(f.scores), verdict: verdict(f) }).filter(([, v]) => v).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
   return page({
     title: site.name, about: `${site.head} ${films.length} ${films.length === 1 ? 'film' : 'films'}, ranked from S to F.`, image: films[0]?.art.still, script: 'site', cls: 'home', body: `${bar(site, owner, films)}
 <main id="run"><canvas id="wall" aria-hidden="true"></canvas>
@@ -60,6 +60,7 @@ function home(site, films, owner) {
 <ul>${by(k).map(f => `<li><a href="/film/${f.slug}"${data(f)}>${f.art.poster ? `<img src="${IMG}w342${f.art.poster}" alt="${label(f)}" loading="lazy" crossorigin="anonymous">` : `<span>${esc(f.title)}</span>`}${overall(f.scores) === null ? '' : `<em>${overall(f.scores)}</em>`}</a></li>`).join('')}</ul></section>`).join('')}</div>
 <div class="names" aria-hidden="true">${site.tiers.map(([, l]) => `<p>${esc(l)}</p>`).join('')}</div>
 <div class="cap" aria-hidden="true"><p></p><a href="#S" tabindex="-1"></a></div>
+<div class="spot" aria-hidden="true"><div><h3></h3><p class="by"></p></div><div><b></b><p class="say"></p><p class="nth"></p></div></div>
 <div class="sort" role="group" aria-label="Rank by"${films.some(f => marks(f).length) ? '' : ' hidden'}><span>Rank by</span>${[['', 'Overall'], ...FACTORS].map(([k, l]) => `<button type="button" data-by="${k}" aria-pressed="${!k}">${l}</button>`).join('')}</div>
 <section id="film" aria-label="Film" tabindex="-1" hidden><p class="as"></p><div class="what"><h2></h2><p class="by"></p><p class="say"></p></div>
 <div class="why"><p class="sum"></p><ul class="bars">${FACTORS.map(([k, l]) => `<li data-k="${k}"><i></i><b></b><span>${breakable(l)}</span></li>`).join('')}</ul></div>
