@@ -5,6 +5,13 @@ import { FILMS, PAIRS, TIERS } from './seed.js';
 const slugify = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'film';
 const ORDER = `instr('${TIERS.map(t => t[0]).join('')}', tier), pos, id`;
 
+export const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS films (id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL,
+  year TEXT, director TEXT, tier TEXT NOT NULL, pos INTEGER NOT NULL, note TEXT, bg TEXT NOT NULL, ink TEXT NOT NULL,
+  sample INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0)`,
+  'CREATE TABLE IF NOT EXISTS site (key TEXT PRIMARY KEY, value TEXT)',
+];
+
 export function open(db) {
   const list = () => db.all(`SELECT * FROM films WHERE gone = 0 ORDER BY ${ORDER}`);
   const get = async id => (await db.all('SELECT * FROM films WHERE id = ?', id))[0];
@@ -23,17 +30,16 @@ export function open(db) {
     const at = ids.indexOf(before);
     ids.splice(at < 0 ? ids.length : at, 0, id);
     await db.run('UPDATE films SET tier = ? WHERE id = ?', tier, id);
-    for (const [pos, x] of ids.entries()) await db.run('UPDATE films SET pos = ? WHERE id = ?', pos, x);
+    // One statement however long the tier is: D1's free plan caps queries per request
+    const order = JSON.stringify(ids);
+    await db.run('UPDATE films SET pos = (SELECT key FROM json_each(?) WHERE value = films.id) WHERE id IN (SELECT value FROM json_each(?))', order, order);
     await touch();
   }
 
   return {
     list, get, place,
     async init() {
-      await db.run(`CREATE TABLE IF NOT EXISTS films (id INTEGER PRIMARY KEY, slug TEXT UNIQUE NOT NULL, title TEXT NOT NULL,
-        year TEXT, director TEXT, tier TEXT NOT NULL, pos INTEGER NOT NULL, note TEXT, bg TEXT NOT NULL, ink TEXT NOT NULL,
-        sample INTEGER NOT NULL DEFAULT 0, gone INTEGER NOT NULL DEFAULT 0)`);
-      await db.run('CREATE TABLE IF NOT EXISTS site (key TEXT PRIMARY KEY, value TEXT)');
+      for (const table of SCHEMA) await db.run(table);
       if ((await db.all('SELECT key FROM site LIMIT 1')).length) return;
       await set('name', 'Sixth Row');
       for (const [k, label] of TIERS) await set('tier:' + k, label);

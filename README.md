@@ -18,6 +18,17 @@ Open http://localhost:4600. To edit the list, go to `/edit` and sign in with the
 npm test
 ```
 
+## Put it online
+
+It runs on Cloudflare's free plan, with no domain needed. Sign in with `npx wrangler login`, then:
+
+1. `npx wrangler d1 create sixth-row`, and put the ID it prints in `wrangler.jsonc`.
+2. `node dump.js > list.sql`, then `npx wrangler d1 execute sixth-row --remote --file list.sql` to copy your local list.
+3. `npm run deploy`
+4. `npx wrangler secret put OWNER_PASSWORD` to set the editing password.
+
+After that, the live list and the local one are separate.
+
 ## Files
 
 | File | What it does |
@@ -27,6 +38,8 @@ npm test
 | `auth.js` | The owner's sign-in |
 | `seed.js` | Sample films and color pairs |
 | `server.js` | Runs it locally |
+| `worker.js`, `wrangler.jsonc` | Run it on Cloudflare |
+| `dump.js` | Prints the local list as SQL for a new live database |
 | `public/type.js` | Sets each title as a solid block of type |
 
 The list lives in `films.db`. That file and `.env` are not in the repository. The films and notes that ship here are samples.

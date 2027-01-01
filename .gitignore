@@ -3,3 +3,6 @@
 *.db-*
 .DS_Store
 graphify-out/
+.wrangler/
+list.sql
+.dev.vars

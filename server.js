@@ -17,7 +17,9 @@ process.loadEnvFile(here('.env'));
 const sql = new DatabaseSync(process.env.DB ?? here('films.db'));
 const store = open({ all: async (q, ...a) => sql.prepare(q).all(...a), run: async (q, ...a) => { sql.prepare(q).run(...a); } });
 await store.init();
-const env = { store, password: process.env.OWNER_PASSWORD, asset: async name => readFileSync(here('public/' + name), 'utf8') };
+let tries = [];
+const allowSignIn = async () => (tries = tries.filter(t => t > Date.now() - 6e4)).push(Date.now()) <= 5;
+const env = { store, allowSignIn, password: process.env.OWNER_PASSWORD, asset: async name => readFileSync(here('public/' + name), 'utf8') };
 const port = +(process.env.PORT ?? 4600);
 
 http.createServer(async (q, r) => {

@@ -1,1 +1,14 @@
-{ "name": "sixth-row", "private": true, "type": "module", "scripts": { "start": "node --disable-warning=ExperimentalWarning server.js", "test": "node --disable-warning=ExperimentalWarning --test" }, "engines": { "node": ">=22.13" } }
+{
+  "name": "sixth-row",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test",
+    "preview": "npx --yes wrangler@4.177.0 dev --port 4602",
+    "deploy": "npx --yes wrangler@4.177.0 deploy"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

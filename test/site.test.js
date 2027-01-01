@@ -7,11 +7,12 @@ import { open } from '../store.js';
 import { FILMS, PAIRS } from '../seed.js';
 import { fit } from '../public/type.js';
 
+const signIn = { allowed: true };
 const fresh = async () => {
   const sql = new DatabaseSync(':memory:');
   const store = open({ all: async (q, ...a) => sql.prepare(q).all(...a), run: async (q, ...a) => { sql.prepare(q).run(...a); } });
   await store.init();
-  const env = { store, password: 'test-only', asset: async n => readFileSync(new URL('../public/' + n, import.meta.url), 'utf8') };
+  const env = { store, password: 'test-only', allowSignIn: async () => signIn.allowed, asset: async n => readFileSync(new URL('../public/' + n, import.meta.url), 'utf8') };
   const call = (path, body, cookie = '', origin = 'http://x.test') => handle(new Request('http://x.test' + path, body ? { method: 'POST', body: new URLSearchParams(body), headers: { origin, cookie } } : { headers: { cookie } }), env);
   return { store, call };
 };
@@ -36,6 +37,15 @@ test('only the owner can change anything', async () => {
   assert.equal((await call('/login', { password: 'nope' })).status, 401);
   assert.equal((await call('/login', { password: 'test-only' }, '', 'http://evil.test')).status, 403);
   assert.equal((await call('/edit/row', { id: 1, do: 'remove' }, 'owner=9999999999999.abc')).headers.get('location'), '/login');
+});
+
+test('sign-in stops when the limit is reached', async () => {
+  const { call } = await fresh();
+  signIn.allowed = false;
+  const r = await call('/login', { password: 'test-only' });
+  signIn.allowed = true;
+  assert.equal(r.status, 429);
+  assert.equal(r.headers.get('set-cookie'), null);
 });
 
 test('add, move, remove, undo and clear', async () => {

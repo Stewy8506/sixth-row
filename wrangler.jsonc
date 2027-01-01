@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "sixth-row",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "public" },
+  "d1_databases": [{ "binding": "DB", "database_name": "sixth-row", "database_id": "d67bafb6-19fa-4d6c-a2cc-8ae1d77ebb8e" }],
+  "ratelimits": [{ "name": "SIGN_INS", "namespace_id": "4600", "simple": { "limit": 5, "period": 60 } }]
+}

@@ -89,7 +89,6 @@ ${site.tiers.map(([k, l]) => `<section data-tier="${k}"><h3>${k}<span>${esc(l)}<
 }
 
 const TYPES = { css: 'text/css', js: 'text/javascript' };
-let misses = 0, lockedUntil = 0;
 
 export async function handle(req, env) {
   const url = new URL(req.url), { pathname: path, searchParams: q } = url, { store } = env;
@@ -104,9 +103,8 @@ export async function handle(req, env) {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return new Response(null, { status: 405 });
 
-  const site = await store.site();
+  const [site, films] = await Promise.all([store.site(), store.list()]);
   if (path === '/login') return owner ? go('/edit') : html(login(site));
-  const films = await store.list();
   if (path === '/') return html(home(site, films, owner));
   if (path === '/edit') return owner ? html(edit(site, films, films.find(f => f.id === +q.get('film')), q)) : go('/login');
   let slug; try { slug = decodeURIComponent(path.replace(/^\/film\//, '')); } catch { /* malformed */ }
@@ -126,9 +124,8 @@ async function post(path, req, env, owner, url) {
   const form = await req.formData().catch(() => new FormData()), v = k => String(form.get(k) ?? '').trim();
   if (path === '/login') {
     const site = await store.site();
-    if (Date.now() < lockedUntil) return html(login(site, 'Too many tries. Wait a minute, then try again.'), 429);
-    if (await matches(v('password'), env.password)) { misses = 0; return go('/edit', { 'set-cookie': await cookie(env.password, url.protocol === 'https:') }); }
-    if (++misses >= 5) { misses = 0; lockedUntil = Date.now() + 6e4; }
+    if (!await env.allowSignIn(req)) return html(login(site, 'Too many tries. Wait a minute, then try again.'), 429);
+    if (await matches(v('password'), env.password)) return go('/edit', { 'set-cookie': await cookie(env.password, url.protocol === 'https:') });
     return html(login(site, 'That password isn\'t right.'), 401);
   }
   if (path === '/logout') return go('/', { 'set-cookie': expired });
