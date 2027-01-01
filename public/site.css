@@ -81,7 +81,7 @@ footer{background:#000;color:#fff;padding:22vh var(--p) var(--p);display:flex;ju
 #index b{font-size:clamp(19px,2vw,30px);line-height:1.1;letter-spacing:-.025em;font-weight:650}
 #index li a:is(:hover,:focus-visible){background:var(--bg);color:var(--ink);padding-inline:14px;outline:0}
 
-@media(max-aspect-ratio:1/1){
+@media(max-aspect-ratio:3/4){
 .shot .wide,.hero .wide{display:none}.shot .tall,.hero .tall{display:block;--u:min(calc((100cqw - 2*var(--p))/100),calc((100cqh - 15rem)/118))}
 .foot{flex-direction:column;align-items:start}
 .first .in{flex-direction:column;justify-content:flex-end;align-items:start}
