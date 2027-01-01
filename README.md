@@ -1,6 +1,6 @@
 # Sixth Row
 
-A public film tier list where how a film is displayed shows how its owner feels about it. S films orbit a giant letter, C films stand in a queue, and F films get dropped on the floor. The color drains out of the page as the films get worse.
+A public film tier list where how a film is displayed shows how its owner feels about it. S films orbit a giant letter, C films stand in a queue, and F films get dropped on the floor. The color drains out of the page as the films get worse. The page opens on the whole list, and opening a tier goes through its films one scroll at a time.
 
 Every film is scored out of 10 on plot, execution, acting, look and sound, rewatchability and pure enjoyment. The average suggests a tier, the owner can overrule it, and visitors can re-rank the whole list by any one factor.
 

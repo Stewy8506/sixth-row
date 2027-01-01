@@ -58,7 +58,8 @@ function home(site, films, owner) {
 <h1>${esc(site.head)}</h1><p class="intro">${esc(site.intro)}${site.by ? ` <b>${esc(site.by)}</b>` : ''}</p>
 <div class="list">${site.tiers.map(([k, l]) => `<section class="row t-${k}" id="${k}" data-name="${esc(l)}" data-cut="${TIERS.find(t => t[0] === k)[2]}"><h2><b>${k}</b><span>${esc(l)}</span></h2>
 <ul>${by(k).map(f => `<li><a href="/film/${f.slug}"${data(f)}>${f.art.poster ? `<img src="${IMG}w342${f.art.poster}" alt="${label(f)}" loading="lazy" crossorigin="anonymous">` : `<span>${esc(f.title)}</span>`}${overall(f.scores) === null ? '' : `<em>${overall(f.scores)}</em>`}</a></li>`).join('')}</ul></section>`).join('')}</div>
-<div class="names" aria-hidden="true">${site.tiers.map(([, l]) => `<p>${esc(l)}</p>`).join('')}</div>
+<div class="names">${site.tiers.map(([k, l]) => `<button type="button" aria-label="Open ${k}, ${esc(l)}"><b>${esc(l)}</b><span></span></button>`).join('')}</div>
+<button type="button" class="back">Back to the list</button><p class="hint" aria-hidden="true">Tap a tier to open it</p>
 <div class="cap" aria-hidden="true"><p></p><a href="#S" tabindex="-1"></a></div>
 <div class="spot" aria-hidden="true"><div><h3></h3><p class="by"></p></div><div><b></b><p class="say"></p><p class="nth"></p></div></div>
 <div class="sort" role="group" aria-label="Rank by"${films.some(f => marks(f).length) ? '' : ' hidden'}><span>Rank by</span>${[['', 'Overall'], ...FACTORS].map(([k, l]) => `<button type="button" data-by="${k}" aria-pressed="${!k}">${l}</button>`).join('')}</div>
